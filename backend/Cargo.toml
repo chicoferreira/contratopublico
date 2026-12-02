@@ -4,34 +4,34 @@ resolver = "3"
 members = ["crates/api", "crates/common", "crates/scraper"]
 
 [workspace.dependencies]
-serde = { version = "1.0.219", features = ["derive"] }
-tokio = { version = "1.46.1", features = ["full", "tracing"] }
-axum = "0.8.4"
-axum-extra = { version = "0.12", features = ["typed-header"] }
-tracing-subscriber = { version = "0.3.19", features = ["serde", "json", "env-filter"] }
+serde = { version = "1.0.229", features = ["derive"] }
+tokio = { version = "1.54.1", features = ["full", "tracing"] }
+axum = "0.8.9"
+axum-extra = { version = "0.12.6", features = ["typed-header"] }
+tracing-subscriber = { version = "0.3.23", features = ["serde", "json", "env-filter"] }
 chrono = { version = "0.4.41", features = ["serde"] }
-anyhow = "1.0.98"
-env_logger = "0.11.8"
-governor = "0.10.0"
-tower = "0.5"
-log = "0.4.27"
-reqwest = { version = "0.12.20", features = ["json", "socks", "stream"] }
-serde_json = "1.0.140"
-serde_with = { version = "3.14.1", default-features = false, features = ["alloc", "macros"] }
-meilisearch-sdk = "0.28.0"
-thiserror = "2.0.17"
-clap = { version = "4.5.41", features = ["derive", "env"] }
-tracing = "0.1.40"
-metrics = { version = "0.23", default-features = false }
-metrics-exporter-prometheus = { version = "0.15", default-features = false }
-itertools = "0.14.0"
+anyhow = "1.0.105"
+env_logger = "0.11.12"
+governor = "0.10.4"
+tower = "0.5.3"
+log = "0.4.35"
+reqwest = { version = "0.13.5", features = ["json", "query", "form", "socks", "stream"] }
+serde_json = "1.0.154"
+serde_with = { version = "3.25.0", default-features = false, features = ["alloc", "macros"] }
+meilisearch-sdk = "0.33.0"
+thiserror = "2.0.21"
+clap = { version = "4.6.10", features = ["derive", "env"] }
+tracing = "0.1.44"
+metrics = { version = "0.25.1", default-features = false }
+metrics-exporter-prometheus = { version = "0.19.0", default-features = false }
+itertools = "0.15.0"
 num-traits = "0.2.19"
-sqlx = { version = "0.8.6", features = ["runtime-tokio-rustls", "postgres", "chrono", "macros"] }
+sqlx = { version = "0.9.1", features = ["runtime-tokio", "tls-rustls-ring-webpki", "postgres", "chrono", "macros"] }
 dashmap = "6.1.0"
 garde = { version = "0.23.0", features = ["derive"] }
-futures = { version = "0.3.32" }
-tokio-util = { version = "0.7.15", features = ["io-util"] }
+futures = { version = "0.3.34" }
+tokio-util = { version = "0.7.20", features = ["io-util"] }
 cron = "0.17.0"
-encoding_rs = "0.8.35"
-regex = "1.11.1"
-phf = { version = "0.13", features = ["macros", "serde"] }
+encoding_rs = "0.8.44"
+regex = "1.13.2"
+phf = { version = "0.14.0", features = ["macros", "serde"] }

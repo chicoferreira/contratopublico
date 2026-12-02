@@ -297,9 +297,9 @@ mod tests {
     use crate::sources::ContractSource;
 
     async fn contract_ids(pool: &PgPool, table: &str) -> Vec<i64> {
-        sqlx::query_scalar(&format!(
+        sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
             "SELECT contract_id FROM {table} ORDER BY contract_id"
-        ))
+        )))
         .fetch_all(pool)
         .await
         .unwrap()
