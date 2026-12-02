@@ -14,10 +14,10 @@ COPY . .
 ENV SQLX_OFFLINE=true
 RUN cargo build --release --bin backend --bin cli
 
-FROM debian:bookworm-slim AS runtime
+FROM debian:trixie-slim AS runtime
 WORKDIR /backend
 RUN apt-get update && apt-get install -y \
-    libssl3 \
+    libssl3t64 \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=builder /backend/target/release/backend /usr/local/bin/backend
