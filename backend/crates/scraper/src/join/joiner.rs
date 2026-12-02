@@ -1,13 +1,13 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use anyhow::Context;
-use chrono::NaiveDate;
 use common::{
     Contract, ContractType, Currency, Document, Entity, ProcedureType,
     cpv::CpvCode,
     location::{Country, ExecutionPlace, Municipality, Region},
 };
 use itertools::Itertools;
+use jiff::civil::Date;
 
 use crate::sources::{
     base_api::{BaseApiContract, BaseApiCpv, BaseApiEntity, BaseApiInvitee},
@@ -299,11 +299,11 @@ impl<'a> Sources<'a> {
     }
 }
 
-fn parse_api_date(date: &str) -> anyhow::Result<NaiveDate> {
-    NaiveDate::parse_from_str(date, "%Y-%m-%d").with_context(|| format!("Invalid date: {date}"))
+fn parse_api_date(date: &str) -> anyhow::Result<Date> {
+    Date::strptime("%Y-%m-%d", date).with_context(|| format!("Invalid date: {date}"))
 }
 
-fn parse_optional_api_date(date: &str) -> anyhow::Result<Option<NaiveDate>> {
+fn parse_optional_api_date(date: &str) -> anyhow::Result<Option<Date>> {
     (!date.is_empty()).then(|| parse_api_date(date)).transpose()
 }
 
@@ -527,8 +527,8 @@ fn portal_documents(documents: &[BasePortalDocument]) -> Vec<Document> {
         .collect()
 }
 
-fn parse_portal_date(date: &str) -> anyhow::Result<NaiveDate> {
-    NaiveDate::parse_from_str(date, "%d-%m-%Y").with_context(|| format!("Invalid date: {date}"))
+fn parse_portal_date(date: &str) -> anyhow::Result<Date> {
+    Date::strptime("%d-%m-%Y", date).with_context(|| format!("Invalid date: {date}"))
 }
 
 fn parse_portal_euros(euros: &str) -> anyhow::Result<Currency> {
@@ -681,5 +681,16 @@ mod tests {
         ] {
             assert!(parse_execution_place(value).is_err(), "{value}");
         }
+    }
+
+    #[test]
+    fn parses_api_and_portal_dates() {
+        let date = jiff::civil::date(2023, 1, 5);
+        assert_eq!(parse_api_date("2023-01-05").unwrap(), date);
+        assert_eq!(parse_api_date("2023-1-5").unwrap(), date);
+        assert_eq!(parse_portal_date("05-01-2023").unwrap(), date);
+        assert_eq!(parse_portal_date("5-1-2023").unwrap(), date);
+        assert!(parse_api_date("05-01-2023").is_err());
+        assert!(parse_portal_date("2023-01-05").is_err());
     }
 }

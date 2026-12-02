@@ -14,13 +14,13 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }
 clap = { workspace = true }
-chrono = { workspace = true }
+jiff = { workspace = true }
 common = { path = "../common" }
 num-traits = { workspace = true }
 sqlx = { workspace = true }
 itertools = { workspace = true }
 futures = { workspace = true }
 tokio-util = { workspace = true }
-cron = { workspace = true }
+croner = { workspace = true }
 encoding_rs = { workspace = true }
 regex = { workspace = true }

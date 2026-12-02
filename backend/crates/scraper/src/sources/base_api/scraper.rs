@@ -1,8 +1,8 @@
 use std::str::FromStr;
 
 use anyhow::Context;
-use chrono::{Datelike, Utc};
-use cron::Schedule;
+use croner::Cron;
+use jiff::{Timestamp, ZonedDateTime, tz::TimeZone};
 use log::{error, info};
 
 use crate::sources::{ContractSource, base_api::client::BaseApiClient, db::RawContractDatabase};
@@ -16,18 +16,19 @@ const BATCH_SIZE: usize = 1000;
 const MAX_FULL_SYNC_DELETIONS: i64 = 10_000;
 
 pub async fn run_sync_task(client: BaseApiClient, raw_contract_database: RawContractDatabase) {
-    let recent_schedule = Schedule::from_str(RECENT_SYNC_SCHEDULE).unwrap();
-    let full_schedule = Schedule::from_str(FULL_SYNC_SCHEDULE).unwrap();
+    let recent_schedule = Cron::from_str(RECENT_SYNC_SCHEDULE).unwrap();
+    let full_schedule = Cron::from_str(FULL_SYNC_SCHEDULE).unwrap();
 
     loop {
-        let next_recent = recent_schedule.upcoming(Utc).next().unwrap();
-        let next_full = full_schedule.upcoming(Utc).next().unwrap();
-        let next = next_recent.min(next_full);
+        let now = ZonedDateTime::now().with_time_zone(TimeZone::UTC);
+        let next_recent = recent_schedule.find_next_occurrence(&now, false).unwrap();
+        let next_full = full_schedule.find_next_occurrence(&now, false).unwrap();
+        let next = (&next_recent).min(&next_full);
 
         info!("Next recent BASE API sync at {next_recent}, next full sync at {next_full}");
 
-        let wait = (next - Utc::now()).to_std().unwrap_or_default();
-        tokio::time::sleep(wait).await;
+        let wait = Timestamp::now().duration_until(next.timestamp());
+        tokio::time::sleep(wait.try_into().unwrap_or_default()).await;
 
         if next_full <= next_recent {
             if let Err(e) = sync_all(&client, &raw_contract_database).await {
@@ -51,7 +52,7 @@ pub async fn sync_all(
         .await
         .context("Failed to start the BASE API snapshot")?;
 
-    for year in FIRST_YEAR..=Utc::now().year() as u16 {
+    for year in FIRST_YEAR..=ZonedDateTime::now().with_time_zone(TimeZone::UTC).year() as u16 {
         let contracts = client
             .fetch_by_year(year)
             .await

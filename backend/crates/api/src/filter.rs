@@ -1,7 +1,7 @@
-use chrono::NaiveDate;
 use common::{ContractType, ProcedureType, cpv::CpvCode, location::ExecutionPlace};
 use garde::Validate;
 use itertools::Itertools;
+use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use serde_with::{VecSkipError, serde_as};
@@ -16,13 +16,13 @@ pub struct Filters {
     #[serde(default)]
     pub max_id: Option<u64>,
     #[serde(default)]
-    pub start_publication_date: Option<NaiveDate>,
+    pub start_publication_date: Option<Date>,
     #[serde(default)]
-    pub end_publication_date: Option<NaiveDate>,
+    pub end_publication_date: Option<Date>,
     #[serde(default)]
-    pub start_signing_date: Option<NaiveDate>,
+    pub start_signing_date: Option<Date>,
     #[serde(default)]
-    pub end_signing_date: Option<NaiveDate>,
+    pub end_signing_date: Option<Date>,
     #[serde(default)]
     #[garde(length(chars, max = 256))]
     pub contracted: Option<String>,

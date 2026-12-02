@@ -1,7 +1,7 @@
-use chrono::NaiveDate;
 use common::{
     Contract, ContractType, Cpv, Currency, DetailedExecutionPlace, Document, Entity, ProcedureType,
 };
+use jiff::civil::Date;
 use serde::Serialize;
 
 /// A contract as shown on its page, with CPV designations and execution place labels.
@@ -10,8 +10,8 @@ use serde::Serialize;
 pub struct ContractDetails {
     pub id: u64,
     pub procedure_type: Option<ProcedureType>,
-    pub publication_date: NaiveDate,
-    pub signing_date: Option<NaiveDate>,
+    pub publication_date: Date,
+    pub signing_date: Option<Date>,
     pub object_brief_description: String,
     pub initial_contractual_price: Currency,
     pub description: Option<String>,
@@ -33,12 +33,12 @@ pub struct ContractDetails {
     pub direct_award_fundamentation_type: Option<String>,
     pub observations: Option<String>,
     pub end_of_contract_type: Option<String>,
-    pub close_date: Option<NaiveDate>,
+    pub close_date: Option<Date>,
     pub total_effective_price: Option<Currency>,
     pub causes_deadline_change: Option<String>,
     pub causes_price_change: Option<String>,
     pub estimated_base_price: Option<Currency>,
-    pub award_decision_date: Option<NaiveDate>,
+    pub award_decision_date: Option<Date>,
     pub framework_agreement_description: Option<String>,
     pub special_measures: Option<String>,
     pub ambient_criteria: bool,

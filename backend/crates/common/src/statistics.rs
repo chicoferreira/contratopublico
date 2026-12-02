@@ -1,3 +1,5 @@
+use jiff::ToSpan;
+use jiff_sqlx::{Date, ToSqlx};
 use serde::{Deserialize, Serialize};
 
 use crate::db::ContractDatabase;
@@ -15,10 +17,10 @@ pub struct Statistics {
 
 impl ContractDatabase {
     pub async fn get_statistics(&self) -> sqlx::Result<Statistics> {
-        let today = chrono::Local::now().date_naive();
-        let before_365_days = today - chrono::Duration::days(365);
-        let before_30_days = today - chrono::Duration::days(30);
-        let before_7_days = today - chrono::Duration::days(7);
+        let today = jiff::ZonedDateTime::now().date();
+        let before_365_days = today - 365.days();
+        let before_30_days = today - 30.days();
+        let before_7_days = today - 7.days();
 
         let stats = sqlx::query_as!(
             Statistics,
@@ -44,9 +46,9 @@ impl ContractDatabase {
             FROM daily;
 
             "#,
-            before_365_days,
-            before_30_days,
-            before_7_days
+            before_365_days.to_sqlx() as Date,
+            before_30_days.to_sqlx() as Date,
+            before_7_days.to_sqlx() as Date
         )
         .fetch_one(&self.pool)
         .await?;
@@ -68,13 +70,12 @@ mod tests {
     use crate::{Contract, Currency};
 
     use super::*;
-    use chrono::NaiveDate;
     use sqlx::PgPool;
 
     async fn insert_test_contract(
         contract_database: &ContractDatabase,
         id: u64,
-        date: NaiveDate,
+        date: jiff::civil::Date,
         price: isize,
     ) {
         let contract = Contract {
@@ -107,13 +108,13 @@ mod tests {
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn test_compute_statistics_with_recent_contracts(pg_pool: PgPool) {
-        let today = chrono::Local::now().date_naive();
+        let today = jiff::ZonedDateTime::now().date();
 
         let db = ContractDatabase::new(pg_pool);
 
-        insert_test_contract(&db, 1, today - chrono::Duration::days(1), 1000).await;
-        insert_test_contract(&db, 2, today - chrono::Duration::days(15), 2000).await;
-        insert_test_contract(&db, 3, today - chrono::Duration::days(100), 3000).await;
+        insert_test_contract(&db, 1, today - 1.days(), 1000).await;
+        insert_test_contract(&db, 2, today - 15.days(), 2000).await;
+        insert_test_contract(&db, 3, today - 100.days(), 3000).await;
 
         db.refresh_statistics_view().await.unwrap();
         let stats = db.get_statistics().await.unwrap();
@@ -128,12 +129,12 @@ mod tests {
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn test_compute_statistics_old_contracts_excluded(pg_pool: PgPool) {
-        let today = chrono::Local::now().date_naive();
+        let today = jiff::ZonedDateTime::now().date();
 
         let db = ContractDatabase::new(pg_pool);
 
-        insert_test_contract(&db, 1, today - chrono::Duration::days(400), 5000).await;
-        insert_test_contract(&db, 2, today - chrono::Duration::days(1), 1000).await;
+        insert_test_contract(&db, 1, today - 400.days(), 5000).await;
+        insert_test_contract(&db, 2, today - 1.days(), 1000).await;
 
         db.refresh_statistics_view().await.unwrap();
         let stats = db.get_statistics().await.unwrap();
@@ -144,12 +145,12 @@ mod tests {
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn test_compute_statistics_income_not_spent(pg_pool: PgPool) {
-        let today = chrono::Local::now().date_naive();
+        let today = jiff::ZonedDateTime::now().date();
 
         let db = ContractDatabase::new(pg_pool);
 
-        insert_test_contract(&db, 1, today - chrono::Duration::days(1), 1000).await;
-        insert_test_contract(&db, 2, today - chrono::Duration::days(1), -400).await;
+        insert_test_contract(&db, 1, today - 1.days(), 1000).await;
+        insert_test_contract(&db, 2, today - 1.days(), -400).await;
 
         db.refresh_statistics_view().await.unwrap();
         let stats = db.get_statistics().await.unwrap();
