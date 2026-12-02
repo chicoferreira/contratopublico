@@ -5,6 +5,7 @@ use common::{
     db::{ContractDatabase, PostgresConfig},
     searchdb::{MeilisearchConfig, SearchDatabase},
 };
+use jiff::fmt::friendly::SpanParser;
 use reqwest::Url;
 use scraper::sources::{
     base_api::{self, client::BaseApiClient},
@@ -36,22 +37,30 @@ struct Args {
     bind_url: String,
     #[clap(long, env, default_value = "0.0.0.0:3001")]
     metrics_bind_url: String,
-    #[clap(long, env, default_value = "60")]
-    scraper_interval_secs: u64,
-    #[clap(long, env, default_value = "../data/scraper/saved_pages.json")]
-    saved_pages_path: PathBuf,
     #[clap(flatten)]
     meilisearch_config: MeilisearchConfig,
     #[clap(flatten)]
     postgres_config: PostgresConfig,
     #[clap(long, env)]
     no_scraper: bool,
+    #[clap(flatten)]
+    scraper_config: ScraperConfig,
+    #[clap(long, env, default_value = "../data/backend/blocklist.json")]
+    blocklist_path: PathBuf,
+}
+
+#[derive(clap::Args)]
+struct ScraperConfig {
+    #[clap(long, env, default_value = "1m", value_parser = parse_duration)]
+    scraper_interval: Duration,
+    #[clap(long, env, default_value = "2s", value_parser = parse_duration)]
+    base_gov_request_interval: Duration,
+    #[clap(long, env, default_value = "../data/scraper/saved_pages.json")]
+    saved_pages_path: PathBuf,
     #[clap(long, env)]
     base_gov_client_proxy: Option<Url>,
     #[clap(long, env)]
     base_api_token: Option<String>,
-    #[clap(long, env, default_value = "../data/backend/blocklist.json")]
-    blocklist_path: PathBuf,
 }
 
 #[tokio::main]
@@ -76,15 +85,7 @@ async fn main() -> anyhow::Result<()> {
 
     if !args.no_scraper {
         let raw_contract_db = RawContractDatabase::new(pool.clone());
-        run_scraper(
-            raw_contract_db,
-            contract_db,
-            search_db,
-            args.saved_pages_path,
-            Duration::from_secs(args.scraper_interval_secs),
-            args.base_gov_client_proxy,
-            args.base_api_token,
-        )?;
+        run_scraper(raw_contract_db, contract_db, search_db, args.scraper_config)?;
     }
 
     tokio::spawn(statistics::run_reload_statistics_task(app_state.clone()));
@@ -121,14 +122,12 @@ fn run_scraper(
     raw_contract_db: RawContractDatabase,
     contract_db: ContractDatabase,
     search_db: SearchDatabase,
-    saved_pages_path: PathBuf,
-    scraper_interval: Duration,
-    base_gov_client_proxy: Option<Url>,
-    base_api_token: Option<String>,
+    config: ScraperConfig,
 ) -> anyhow::Result<()> {
-    let scraper_store = Store::new(saved_pages_path).context("Failed to create scraper store")?;
+    let scraper_store =
+        Store::new(config.saved_pages_path).context("Failed to create scraper store")?;
 
-    if let Some(token) = base_api_token {
+    if let Some(token) = config.base_api_token {
         let client = BaseApiClient::new(token);
         tokio::spawn(base_api::scraper::run_sync_task(
             client,
@@ -138,12 +137,13 @@ fn run_scraper(
         warn!("BASE_API_TOKEN is not set, skipping the BASE API");
     }
 
-    let client = BasePortalClient::new(base_gov_client_proxy);
+    let client = BasePortalClient::new(config.base_gov_client_proxy);
     tokio::spawn(base_portal::scraper::run_scrape_task(
         client,
         scraper_store,
         raw_contract_db.clone(),
-        scraper_interval,
+        config.scraper_interval,
+        config.base_gov_request_interval,
     ));
 
     tokio::spawn(scraper::join::run_join_task(
@@ -153,6 +153,10 @@ fn run_scraper(
     ));
 
     Ok(())
+}
+
+fn parse_duration(s: &str) -> Result<Duration, jiff::Error> {
+    SpanParser::new().parse_unsigned_duration(s)
 }
 
 fn init_logging() {

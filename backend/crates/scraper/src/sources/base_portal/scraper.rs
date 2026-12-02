@@ -25,17 +25,14 @@ const CONTRACT_SORT_ORDER: ContractSort = base_portal::client::ContractSort {
 
 const MAX_CONTRACT_ATTEMPTS: usize = 3;
 
-fn max_request_quota() -> Quota {
-    Quota::with_period(Duration::from_secs(2)).unwrap()
-}
-
 pub async fn run_scrape_task(
     client: BasePortalClient,
     store: Store,
     raw_contract_db: RawContractDatabase,
     interval: Duration,
+    request_interval: Duration,
 ) {
-    let client = ThrottledClient::new(client, max_request_quota());
+    let client = ThrottledClient::new(client, Quota::with_period(request_interval).unwrap());
 
     let mut listener = match raw_contract_db.listen_portal_refetches().await {
         Ok(listener) => listener,
