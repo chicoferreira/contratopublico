@@ -184,10 +184,10 @@ impl RawContractDatabase {
     pub async fn next_portal_refetch(
         &self,
         excluded_ids: &[i64],
-    ) -> Result<Option<QueueEntry>, sqlx::Error> {
-        sqlx::query_as(
+    ) -> Result<Option<i64>, sqlx::Error> {
+        sqlx::query_scalar(
             r#"
-            SELECT contract_id, version
+            SELECT contract_id
             FROM portal_refetch_queue
             WHERE contract_id <> ALL($1)
             ORDER BY contract_id DESC
@@ -200,7 +200,7 @@ impl RawContractDatabase {
     }
 
     /// Returns a listener that is notified every time contracts are added to the queue,
-    /// which happens when a BASE API fetch changes a saved contract.
+    /// which happens when a contract is deleted from the BASE API.
     pub async fn listen_portal_refetches(&self) -> Result<PgListener, sqlx::Error> {
         let mut listener = PgListener::connect_with(&self.pool).await?;
         listener.listen("portal_refetch_queue").await?;
@@ -208,11 +208,9 @@ impl RawContractDatabase {
         Ok(listener)
     }
 
-    /// Removes the contract from the queue, unless it was queued again since `entry` was read (i.e. the version is different).
-    pub async fn dequeue_portal_refetch(&self, entry: QueueEntry) -> Result<(), sqlx::Error> {
-        sqlx::query("DELETE FROM portal_refetch_queue WHERE contract_id = $1 AND version = $2")
-            .bind(entry.contract_id)
-            .bind(entry.version)
+    pub async fn dequeue_portal_refetch(&self, contract_id: i64) -> Result<(), sqlx::Error> {
+        sqlx::query("DELETE FROM portal_refetch_queue WHERE contract_id = $1")
+            .bind(contract_id)
             .execute(&self.pool)
             .await?;
 
@@ -349,7 +347,7 @@ mod tests {
         );
 
         assert_eq!(contract_ids(&pool, "join_queue").await, [1, 2, 4]);
-        assert_eq!(contract_ids(&pool, "portal_refetch_queue").await, [1, 2]);
+        assert_eq!(contract_ids(&pool, "portal_refetch_queue").await, [1]);
         tokio::time::timeout(Duration::from_secs(5), listener.recv())
             .await
             .expect("Queueing didn't notify the portal scraper")?;

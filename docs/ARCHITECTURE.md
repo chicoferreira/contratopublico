@@ -10,7 +10,7 @@ The BASE API requires an access token. A full download takes about 8 minutes, so
 
 To get a token, you can open a ticket on the [IMPIC helpdesk](https://www.impic.pt/support/open.php) with the topic "Contratos Publicos / Pedido de acesso a API Portal Base". IMPIC sends the token once they approve the request.
 
-The Portal BASE website is public, and we scrape the API that feeds the frontend. Unlike the BASE API, which only goes back to 2012, it has every contract. It's also more up to date, since the BASE API is only updated twice a day, and it's the only source of documents, the income flag and entity ids. However, its rate limit is very restrictive, allowing only one request every 2 seconds, so a full scrape of about 2.5M contracts takes about 59 days.
+The Portal BASE website is public, and we scrape the API that feeds the frontend. Unlike the BASE API, which only goes back to 2012, it has every contract. It's also more up to date, since the BASE API is only updated twice a day, and it's the only source of documents, the income flag and entity ids. However, its rate limit is very restrictive.
 
 [dados.gov](https://dados.gov.pt/) also has this data, but it's the same data as the BASE API and is only published weekly, so we don't use it.
 
@@ -62,26 +62,20 @@ CREATE TABLE raw_contracts (
 
 This lets us run the join step again whenever we want to handle existing fields differently.
 
-When a contract in the BASE API changes (the fetched data is different from the saved data), the contract is fetched again from the Portal BASE, so both sources stay up to date. Most of these changes happen when a contract is closed, which adds a close date, a final price and an end-of-contract type. The portal usually changes at the same time.
+When a contract is deleted from the BASE API, it's fetched again from the Portal BASE, to check whether the portal still has it. If it doesn't, its portal row is deleted too. It's then queued for the [join](#join), which removes it from Postgres and Meilisearch if neither source has it.
 
-When a contract is deleted from the BASE API, it's also fetched again from the Portal BASE, to check whether the portal still has it. If it doesn't, its portal row is deleted too. It's then queued for the [join](#join), which removes it from Postgres and Meilisearch if neither source has it.
+When a contract in the BASE API changes, we could also fetch it again from the Portal BASE, but we don't, to keep the requests to the portal at a minimum.
 
 The contracts to fetch again are kept in a `portal_refetch_queue` table. The scraper then fetches every contract in the queue, and removes each one once it's saved.
 
 ```sql
 CREATE TABLE portal_refetch_queue (
-    contract_id BIGINT PRIMARY KEY,
-    version BIGINT NOT NULL DEFAULT 0
+    contract_id BIGINT PRIMARY KEY
 );
-
-CREATE TRIGGER base_api_contracts_updated AFTER UPDATE ON raw_contracts
-REFERENCING NEW TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION enqueue_portal_refetch();
 
 CREATE TRIGGER base_api_contracts_deleted AFTER DELETE ON raw_contracts
 REFERENCING OLD TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION enqueue_portal_refetch();
 ```
-
-A contract can change again while it's being fetched, so each queue entry also has a version, which goes up every time the contract is queued again. The scraper only removes a contract from the queue if its version didn't change during the fetch. Otherwise, it's fetched again.
 
 ### Join
 
@@ -107,7 +101,7 @@ CREATE TRIGGER raw_contracts_deleted AFTER DELETE ON raw_contracts
 REFERENCING OLD TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION enqueue_join();
 ```
 
-If a contract changes again while it's being joined, its version goes up, so it stays in the queue and is joined again on the next run, just like in the refetch queue.
+If a contract changes again while it's being joined, its version goes up, so it stays in the queue and is joined again on the next run.
 
 ### Serving
 

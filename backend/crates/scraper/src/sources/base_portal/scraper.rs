@@ -82,7 +82,7 @@ pub async fn run_scrape_task(
     }
 }
 
-/// Fetches again the contracts that changed in the BASE API, until the queue is empty.
+/// Fetches again the contracts that were deleted from the BASE API, until the queue is empty.
 ///
 /// A contract that fails is kept in the queue and skipped until the next scan.
 async fn refetch_queued_contracts(
@@ -91,8 +91,8 @@ async fn refetch_queued_contracts(
     failed_refetches: &mut Vec<i64>,
 ) {
     loop {
-        let entry = match raw_contract_db.next_portal_refetch(failed_refetches).await {
-            Ok(Some(entry)) => entry,
+        let id = match raw_contract_db.next_portal_refetch(failed_refetches).await {
+            Ok(Some(id)) => id,
             Ok(None) => return,
             Err(e) => {
                 error!("Failed to read the portal refetch queue:\n{e:?}");
@@ -100,15 +100,15 @@ async fn refetch_queued_contracts(
             }
         };
 
-        if let Err(e) = fetch_and_save(client, raw_contract_db, entry.contract_id as u64).await {
+        if let Err(e) = fetch_and_save(client, raw_contract_db, id as u64).await {
             error!("{e:?}");
-            failed_refetches.push(entry.contract_id);
+            failed_refetches.push(id);
             continue;
         }
 
-        if let Err(e) = raw_contract_db.dequeue_portal_refetch(entry).await {
+        if let Err(e) = raw_contract_db.dequeue_portal_refetch(id).await {
             error!("Failed to remove contract from the portal refetch queue:\n{e:?}");
-            failed_refetches.push(entry.contract_id);
+            failed_refetches.push(id);
         }
     }
 }
