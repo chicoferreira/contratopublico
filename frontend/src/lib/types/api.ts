@@ -190,6 +190,73 @@ export interface MatchingRange {
   indices?: number[];
 }
 
+export interface EntityResponse {
+  name: string;
+  nif: string | null;
+  country: string | null;
+  region: string | null;
+  entityType: string | null;
+  activity: string | null;
+  sme: boolean | null;
+  foundNames: EntityFoundNameEntry[];
+  foundPortalIds: EntityFoundPortalIdEntry[];
+  contracting: EntityRoleStatistics | null;
+  contracted: EntityRoleStatistics | null;
+}
+
+export type GetEntityResponse = EntityResponse | null;
+
+export interface EntityFoundNameEntry {
+  name: string;
+  count: number;
+}
+
+export interface EntityFoundPortalIdEntry {
+  id: number;
+  count: number;
+}
+
+export interface EntityRoleStatistics {
+  daily: EntityDailyStatistic[];
+  contractTypes: (EntityStatistic & { type: ContractType })[];
+  procedureTypes: (EntityStatistic & { type: ProcedureType | null })[];
+  biggestContracts: EntityContract[];
+  recentContracts: EntityContract[];
+  counterpartyCount: number;
+  biggestCounterparties: EntityCounterpartyStatistic[];
+  frequentCounterparties: EntityCounterpartyStatistic[];
+}
+
+export interface EntityCounterpartyStatistic extends EntityStatistic {
+  id: string;
+  nif: string | null;
+  name: string;
+}
+
+export interface EntityContract {
+  id: number;
+  objectBriefDescription: string;
+  initialContractualPrice: number;
+  publicationDate: string;
+  procedureType: ProcedureType | null;
+  contractTypes: ContractType[];
+  counterparties: EntityCounterparty[];
+}
+
+export interface EntityCounterparty {
+  id: string | null;
+  name: string;
+}
+
+export interface EntityStatistic {
+  count: number;
+  amount: number;
+}
+
+export interface EntityDailyStatistic extends EntityStatistic {
+  date: string;
+}
+
 export interface Statistics {
   totalSpentLast365Days: number;
   contractsLast365Days: number;
