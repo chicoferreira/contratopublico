@@ -11,7 +11,9 @@ use scraper::sources::{
     base_api::{self, client::BaseApiClient},
     base_portal::{
         self,
-        client::{BasePortalClient, ContractSort, ContractSortMethod, SortOrder},
+        client::{
+            BasePortalClient, ContractSort, ContractSortMethod, DEFAULT_USER_AGENT, SortOrder,
+        },
     },
     db::RawContractDatabase,
 };
@@ -35,11 +37,15 @@ enum Command {
         #[arg(default_value_t = base_portal::scraper::MAX_PAGE_SIZE)]
         size: usize,
         base_gov_client_proxy: Option<Url>,
+        #[arg(long, env, default_value = DEFAULT_USER_AGENT)]
+        base_gov_user_agent: String,
     },
     /// Fetches the details of a contract from Portal BASE and prints them, without saving anything.
     Fetch {
         contract_id: u64,
         base_gov_client_proxy: Option<Url>,
+        #[arg(long, env, default_value = DEFAULT_USER_AGENT)]
+        base_gov_user_agent: String,
     },
     /// Deletes every joined contract and clears the search index, then queues every contract to be
     /// joined again. Use this to regenerate the contracts and the search index.
@@ -72,8 +78,10 @@ async fn main() -> anyhow::Result<()> {
             page,
             size,
             base_gov_client_proxy,
+            base_gov_user_agent,
         } => {
-            let base_portal_client = BasePortalClient::new(base_gov_client_proxy);
+            let base_portal_client =
+                BasePortalClient::new(base_gov_client_proxy, &base_gov_user_agent);
             let sort = ContractSort {
                 method: contract_sort_method,
                 order: contract_sort_order,
@@ -85,8 +93,10 @@ async fn main() -> anyhow::Result<()> {
         Command::Fetch {
             contract_id,
             base_gov_client_proxy,
+            base_gov_user_agent,
         } => {
-            let base_portal_client = BasePortalClient::new(base_gov_client_proxy);
+            let base_portal_client =
+                BasePortalClient::new(base_gov_client_proxy, &base_gov_user_agent);
             let contract = base_portal_client.get_contract_details(contract_id).await?;
 
             info!("Fetched contract: {contract:#?}")

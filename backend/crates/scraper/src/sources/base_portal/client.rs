@@ -10,7 +10,7 @@ use crate::{
 };
 
 const URL: &str = "https://www.base.gov.pt/Base4/pt/resultados/";
-const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
+pub const DEFAULT_USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
 
 #[derive(Debug, Clone, Copy)]
 pub struct ContractSort {
@@ -68,9 +68,9 @@ pub struct BasePortalClient {
 }
 
 impl BasePortalClient {
-    pub fn new(proxy: Option<Url>) -> Self {
+    pub fn new(proxy: Option<Url>, user_agent: &str) -> Self {
         let client = reqwest::Client::builder()
-            .user_agent(USER_AGENT)
+            .user_agent(user_agent)
             .timeout(Duration::from_secs(60));
 
         let client = match proxy {

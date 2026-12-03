@@ -78,7 +78,7 @@ Isto irá iniciar:
 - `frontend`
 - `rpxy` (proxy reverso)
 
-Por predefinição, as portas não são expostas. Em produção, deves disponibilizar o teu próprio _proxy_ (por exemplo, o `compose.cftunnels.yml` inicia um Cloudflare Tunnel). Para utilização local podes:
+Por predefinição, as portas não são expostas. Em produção, tens de expor o `rpxy` à internet por tua conta, por exemplo com um Cloudflare Tunnel. Para utilização local podes:
 
 - Executar os serviços localmente sem Docker (ver secção seguinte), ou:
   1. Adicionar `ports:` no `deploy/compose.yml` no serviço `rpxy`, expondo a porta 80.

@@ -5,11 +5,14 @@ use common::{
     db::{ContractDatabase, PostgresConfig},
     searchdb::{MeilisearchConfig, SearchDatabase},
 };
+use governor::Quota;
 use jiff::fmt::friendly::SpanParser;
 use reqwest::Url;
 use scraper::sources::{
     base_api::{self, client::BaseApiClient},
-    base_portal::{self, client::BasePortalClient, store::Store},
+    base_portal::{
+        self, client::DEFAULT_USER_AGENT, store::Store, throttled_client::ThrottledClient,
+    },
     db::RawContractDatabase,
 };
 use std::{io::IsTerminal, net::SocketAddr, path::PathBuf, sync::Arc, time::Duration};
@@ -55,10 +58,14 @@ struct ScraperConfig {
     scraper_interval: Duration,
     #[clap(long, env, default_value = "2s", value_parser = parse_duration)]
     base_gov_request_interval: Duration,
+    #[clap(long, env, default_value = "180")]
+    base_gov_max_requests_per_ip: usize,
     #[clap(long, env, default_value = "../data/scraper/saved_pages.json")]
     saved_pages_path: PathBuf,
-    #[clap(long, env)]
-    base_gov_client_proxy: Option<Url>,
+    #[clap(long, env, value_delimiter = ',')]
+    base_gov_client_proxies: Vec<Url>,
+    #[clap(long, env, default_value = DEFAULT_USER_AGENT)]
+    base_gov_user_agent: String,
     #[clap(long, env)]
     base_api_token: Option<String>,
 }
@@ -137,13 +144,17 @@ fn run_scraper(
         warn!("BASE_API_TOKEN is not set, skipping the BASE API");
     }
 
-    let client = BasePortalClient::new(config.base_gov_client_proxy);
+    let client = ThrottledClient::new(
+        config.base_gov_client_proxies,
+        &config.base_gov_user_agent,
+        Quota::with_period(config.base_gov_request_interval).unwrap(),
+        config.base_gov_max_requests_per_ip,
+    );
     tokio::spawn(base_portal::scraper::run_scrape_task(
         client,
         scraper_store,
         raw_contract_db.clone(),
         config.scraper_interval,
-        config.base_gov_request_interval,
     ));
 
     tokio::spawn(scraper::join::run_join_task(

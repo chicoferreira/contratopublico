@@ -3,16 +3,13 @@ use crate::{
     sources::{
         ContractSource,
         base_portal::{
-            self, BasePortalContract,
-            client::{BasePortalClient, ContractSort},
-            store::Store,
+            self, BasePortalContract, client::ContractSort, store::Store,
             throttled_client::ThrottledClient,
         },
         db::RawContractDatabase,
     },
 };
 use anyhow::Context;
-use governor::Quota;
 use log::{error, info};
 use std::{collections::VecDeque, time::Duration};
 use tokio::time::Instant;
@@ -26,14 +23,11 @@ const CONTRACT_SORT_ORDER: ContractSort = base_portal::client::ContractSort {
 const MAX_CONTRACT_ATTEMPTS: usize = 3;
 
 pub async fn run_scrape_task(
-    client: BasePortalClient,
+    client: ThrottledClient,
     store: Store,
     raw_contract_db: RawContractDatabase,
     interval: Duration,
-    request_interval: Duration,
 ) {
-    let client = ThrottledClient::new(client, Quota::with_period(request_interval).unwrap());
-
     let mut listener = match raw_contract_db.listen_portal_refetches().await {
         Ok(listener) => listener,
         Err(e) => {
