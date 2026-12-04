@@ -27,7 +27,17 @@ const moneyFormatter = new Intl.NumberFormat("pt-PT", {
   currency: "EUR",
 });
 
+const roundMoneyFormatter = new Intl.NumberFormat("pt-PT", {
+  style: "currency",
+  currency: "EUR",
+  maximumFractionDigits: 0,
+});
+
 const numberFormatter = new Intl.NumberFormat("pt-PT");
+
+const decimalFormatter = new Intl.NumberFormat("pt-PT", {
+  maximumFractionDigits: 1,
+});
 
 const percentageFormatter = new Intl.NumberFormat("pt-PT", {
   style: "percent",
@@ -40,9 +50,21 @@ export function formatMoney(value: number | null | undefined) {
   return moneyFormatter.format(value / 100);
 }
 
+export function formatMoneyRounded(value: number) {
+  return roundMoneyFormatter.format(value / 100);
+}
+
 export function formatNumber(value: number | null | undefined) {
   if (value == null) return "—";
   return numberFormatter.format(value);
+}
+
+export function formatDecimal(value: number) {
+  return decimalFormatter.format(value);
+}
+
+export function formatContracts(count: number) {
+  return `${formatNumber(count)} ${count === 1 ? "contrato" : "contratos"}`;
 }
 
 export function formatPercentage(ratio: number) {
