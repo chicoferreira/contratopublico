@@ -21,14 +21,14 @@
 
 <InfoBadge title="Tipo de Contrato" variant="secondary">
   {#snippet badge()}
-    <contractType.icon aria-hidden="true" />
-    <Highlighted content={contractType.label} {ranges} {index} />
+    <contractType.icon aria-hidden="true" class={contractType.color} />
+    <Highlighted class="truncate" content={contractType.label} {ranges} {index} />
   {/snippet}
   <p>
     Classificação do contrato segundo o Código dos Contratos Públicos, consoante o que a entidade
     pública contrata.
   </p>
-  <InfoPopoverItem icon={contractType.icon}>
+  <InfoPopoverItem icon={contractType.icon} iconClass={contractType.color}>
     {#snippet title()}
       <Highlighted content={contractType.label} {ranges} {index} />
     {/snippet}
