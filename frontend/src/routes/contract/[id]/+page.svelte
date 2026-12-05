@@ -17,6 +17,7 @@
   import GridCardTitle from "./GridCardTitle.svelte";
   import GridSubCard from "./GridSubCard.svelte";
   import GridSubCardList from "./GridSubCardList.svelte";
+  import StatCard from "$lib/components/StatCard.svelte";
   import ContractProcedureTypeBadge from "$lib/components/ContractProcedureTypeBadge.svelte";
   import ContractTypeBadge from "$lib/components/ContractTypeBadge.svelte";
   import GridCardTitleList from "./GridCardTitleList.svelte";
@@ -86,6 +87,14 @@
     return DEFAULT_DESCRIPTION;
   });
 
+  const priceDetail = $derived.by(() => {
+    if (!contract) return undefined;
+    if (contract.initialContractualPrice < 0) return "A entidade contratante recebe este valor";
+    if (!contract.estimatedBasePrice) return "Valor inicial estabelecido no contrato";
+    const share = formatPercentage(contract.initialContractualPrice / contract.estimatedBasePrice);
+    return `${share} do preço base de ${formatMoney(contract.estimatedBasePrice)}`;
+  });
+
   const executionPlacesCount = $derived(executionPlaces.length);
   const firstExecutionPlace = $derived(executionPlaces[0] ?? "—");
   const remainingExecutionPlaces = $derived(executionPlaces.slice(1));
@@ -139,42 +148,33 @@
     </div>
 
     <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <GridCardTitle title="Valor contratual inicial" icon={BadgeEuro} compact={true}>
-        <p class="text-lg font-semibold">
-          {formatMoney(contract.initialContractualPrice)}
-        </p>
-        {#if contract.initialContractualPrice < 0}
-          <p class="text-muted-foreground text-sm">A entidade contratante recebe este valor</p>
-        {:else if contract.estimatedBasePrice}
-          <p class="text-muted-foreground text-sm">
-            {formatPercentage(contract.initialContractualPrice / contract.estimatedBasePrice)}
-            do preço base de {formatMoney(contract.estimatedBasePrice)}
-          </p>
-        {:else}
-          <p class="text-muted-foreground text-sm">Valor inicial estabelecido no contrato</p>
-        {/if}
-      </GridCardTitle>
+      <StatCard
+        title="Valor contratual inicial"
+        icon={BadgeEuro}
+        value={formatMoney(contract.initialContractualPrice)}
+        detail={priceDetail} />
 
-      <GridCardTitle title="Data de publicação" icon={CalendarDays} compact={true}>
-        <p class="text-lg font-semibold">{formatDate(contract.publicationDate)}</p>
-        <p class="text-muted-foreground text-sm">Data de publicação no Portal BASE</p>
-      </GridCardTitle>
+      <StatCard
+        title="Data de publicação"
+        icon={CalendarDays}
+        value={formatDate(contract.publicationDate)}
+        detail="Data de publicação no Portal BASE" />
 
-      <GridCardTitle title="Data de assinatura" icon={Signature} compact={true}>
-        <p class="text-lg font-semibold">{formatDate(contract.signingDate)}</p>
-        <p class="text-muted-foreground text-sm">Data de formalização do contrato</p>
-      </GridCardTitle>
+      <StatCard
+        title="Data de assinatura"
+        icon={Signature}
+        value={formatDate(contract.signingDate)}
+        detail="Data de formalização do contrato" />
 
-      <GridCardTitle
+      <StatCard
         title={executionPlacesCount <= 1
           ? `Local de execução`
           : `Locais de execução (${executionPlacesCount})`}
-        icon={MapPin}
-        compact={true}>
+        icon={MapPin}>
         <Collapsible.Root bind:open={executionPlacesOpen} class="flex flex-col">
           <p
             title={firstExecutionPlace}
-            class="text-lg font-semibold"
+            class="text-2xl font-semibold"
             class:truncate={!executionPlacesOpen}>
             {firstExecutionPlace}
           </p>
@@ -188,7 +188,7 @@
                       {#each remainingExecutionPlaces as place, index (index)}
                         <p
                           title={place}
-                          class="text-lg font-semibold"
+                          class="text-2xl font-semibold"
                           transition:fade={{ duration: 160 }}>
                           {place}
                         </p>
@@ -201,17 +201,17 @@
 
             <Collapsible.Trigger>
               <p
-                class="text-muted-foreground hover:text-muted-foreground/80 flex cursor-pointer items-center gap-0.5 text-sm transition-colors">
+                class="text-muted-foreground hover:text-foreground mt-1 flex cursor-pointer items-center gap-0.5 text-xs transition-colors">
                 {executionPlacesToggleLabel}
                 <ChevronDown
-                  class="h-4 w-4 transition-transform {executionPlacesOpen ? 'rotate-180' : ''}" />
+                  class="size-3.5 transition-transform {executionPlacesOpen ? 'rotate-180' : ''}" />
               </p>
             </Collapsible.Trigger>
           {:else}
-            <p class="text-muted-foreground text-sm">Área geográfica abrangida</p>
+            <p class="text-muted-foreground mt-1 text-xs">Área geográfica abrangida</p>
           {/if}
         </Collapsible.Root>
-      </GridCardTitle>
+      </StatCard>
     </div>
 
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
