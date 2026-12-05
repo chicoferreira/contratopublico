@@ -2,16 +2,14 @@
   import { Separator } from "$lib/components/ui/separator";
   import GridCard from "./GridCard.svelte";
 
-  const { icon: CardIcon, title, compact = false, children } = $props();
+  const { icon: CardIcon, title, children } = $props();
 </script>
 
-<GridCard class={compact ? "" : "space-y-3"}>
+<GridCard class="space-y-3">
   <div class="text-muted-foreground flex items-center gap-2 text-sm font-semibold uppercase">
     <CardIcon class="h-4 w-4" />
     {title}
   </div>
-  {#if !compact}
-    <Separator />
-  {/if}
+  <Separator />
   {@render children()}
 </GridCard>
