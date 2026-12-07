@@ -1,12 +1,15 @@
 use std::{
     future::Future,
     net::IpAddr,
+    num::NonZeroU32,
     pin::Pin,
+    str::FromStr,
     sync::Arc,
     task::{Context, Poll},
     time::{Duration, Instant},
 };
 
+use anyhow::Context as _;
 use axum::{
     RequestExt,
     body::Body,
@@ -94,16 +97,38 @@ impl PenaltyMap {
     }
 }
 
+#[derive(Clone, Copy)]
+pub struct RateLimit(Quota);
+
+impl FromStr for RateLimit {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> anyhow::Result<Self> {
+        let (period, burst) = s
+            .split_once('/')
+            .context("expected <period>/<burst>, e.g. 200ms/2")?;
+        let period = crate::parse_duration(period)?;
+        let burst: NonZeroU32 = burst.parse()?;
+        let quota = Quota::with_period(period).context("period must be greater than zero")?;
+        Ok(Self(quota.allow_burst(burst)))
+    }
+}
+
 #[derive(Clone)]
 pub struct RateLimitLayer {
-    limiter: Arc<DefaultKeyedRateLimiter<IpAddr>>,
+    limiters: Arc<[DefaultKeyedRateLimiter<IpAddr>]>,
     penalties: Arc<PenaltyMap>,
 }
 
 impl RateLimitLayer {
-    pub fn new(quota: Quota) -> Self {
+    pub fn new(rate_limits: Vec<RateLimit>) -> Self {
+        let limiters = rate_limits
+            .into_iter()
+            .map(|RateLimit(quota)| RateLimiter::keyed(quota))
+            .collect();
+
         let layer = Self {
-            limiter: Arc::new(RateLimiter::keyed(quota)),
+            limiters,
             penalties: Arc::new(PenaltyMap::new()),
         };
         tokio::spawn(layer.clone().run_gc());
@@ -114,8 +139,10 @@ impl RateLimitLayer {
         let mut interval = tokio::time::interval(GC_INTERVAL);
         loop {
             interval.tick().await;
-            self.limiter.retain_recent();
-            self.limiter.shrink_to_fit();
+            for limiter in self.limiters.iter() {
+                limiter.retain_recent();
+                limiter.shrink_to_fit();
+            }
             self.penalties.remove_expired();
         }
     }
@@ -127,8 +154,7 @@ impl<S> Layer<S> for RateLimitLayer {
     fn layer(&self, inner: S) -> Self::Service {
         RateLimitService {
             inner,
-            limiter: self.limiter.clone(),
-            penalties: self.penalties.clone(),
+            layer: self.clone(),
         }
     }
 }
@@ -136,8 +162,7 @@ impl<S> Layer<S> for RateLimitLayer {
 #[derive(Clone)]
 pub struct RateLimitService<S> {
     inner: S,
-    limiter: Arc<DefaultKeyedRateLimiter<IpAddr>>,
-    penalties: Arc<PenaltyMap>,
+    layer: RateLimitLayer,
 }
 
 impl<S> Service<Request<Body>> for RateLimitService<S>
@@ -156,8 +181,10 @@ where
 
     fn call(&mut self, mut request: Request<Body>) -> Self::Future {
         let mut inner = self.inner.clone();
-        let limiter = self.limiter.clone();
-        let penalties = self.penalties.clone();
+        let RateLimitLayer {
+            limiters,
+            penalties,
+        } = self.layer.clone();
 
         Box::pin(async move {
             let ClientIp(ip) = match request.extract_parts::<ClientIp>().await {
@@ -169,7 +196,10 @@ where
                 return Ok(AppError::RateLimited.into_response());
             }
 
-            if limiter.check_key(&ip).is_err() {
+            if limiters
+                .iter()
+                .any(|limiter| limiter.check_key(&ip).is_err())
+            {
                 penalties.penalize(ip);
                 return Ok(AppError::RateLimited.into_response());
             }
