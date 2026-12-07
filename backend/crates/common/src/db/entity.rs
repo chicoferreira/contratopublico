@@ -60,3 +60,19 @@ pub(crate) async fn insert_contract_entities_batch(
 
     Ok(())
 }
+
+pub(crate) async fn insert_portal_id(
+    tx: &mut PgConnection,
+    portal_id: &EntityPortalId,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "INSERT INTO entity_portal_ids (contract_id, entity_id, portal_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
+        portal_id.contract_id as i64,
+        portal_id.entity_id,
+        portal_id.portal_id as i64
+    )
+    .execute(&mut *tx)
+    .await?;
+
+    Ok(())
+}

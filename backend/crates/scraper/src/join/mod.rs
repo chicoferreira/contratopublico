@@ -71,6 +71,8 @@ async fn join_pending(
         last_id = last.entry.contract_id;
 
         let mut contracts = vec![];
+        let mut portal_ids = vec![];
+        let mut entity_details = vec![];
         let mut deleted_ids = vec![];
         let mut joined_entries = vec![];
 
@@ -80,7 +82,11 @@ async fn join_pending(
             match Sources::new(&api, &portal) {
                 None => deleted_ids.push(id),
                 Some(sources) => match join_contract(sources) {
-                    Ok(contract) => contracts.push(contract),
+                    Ok(joined) => {
+                        contracts.push(joined.contract);
+                        portal_ids.extend(joined.portal_ids);
+                        entity_details.extend(joined.entity_details);
+                    }
                     Err(e) => {
                         error!("Failed to join contract {id}:\n{e:?}");
                         failed += 1;
@@ -93,7 +99,7 @@ async fn join_pending(
         }
 
         contract_db
-            .insert_contracts(&contracts)
+            .insert_batch(&contracts, &portal_ids, &entity_details)
             .await
             .context("Failed to save contracts")?;
 

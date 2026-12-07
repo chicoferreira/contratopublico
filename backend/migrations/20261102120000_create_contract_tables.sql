@@ -87,6 +87,14 @@ CREATE TABLE contract_entities (
 );
 CREATE INDEX idx_contract_entities_contract ON contract_entities(contract_id);
 
+CREATE TABLE entity_portal_ids (
+    contract_id BIGINT NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
+    entity_id TEXT NOT NULL,
+    portal_id BIGINT NOT NULL,
+    PRIMARY KEY (entity_id, portal_id, contract_id)
+);
+CREATE INDEX idx_entity_portal_ids_contract ON entity_portal_ids(contract_id);
+
 CREATE TABLE contract_contestants (
     contract_id BIGINT NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
     entity_id TEXT,
