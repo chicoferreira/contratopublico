@@ -178,6 +178,10 @@ export function getBaseGovContractUrl(contractId: number) {
   return `https://www.base.gov.pt/Base4/pt/detalhe/?type=contratos&id=${contractId}`;
 }
 
+export function getBaseGovEntityUrl(entityId: number) {
+  return `https://www.base.gov.pt/Base4/pt/detalhe/?type=entidades&id=${entityId}`;
+}
+
 export function getBaseGovAnnouncementUrl(announcementId: number) {
   return `https://www.base.gov.pt/Base4/pt/detalhe/?type=anuncios&id=${announcementId}`;
 }

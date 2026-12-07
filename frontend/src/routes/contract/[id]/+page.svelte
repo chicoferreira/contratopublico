@@ -23,7 +23,8 @@
   import ContractTypeBadge from "$lib/components/ContractTypeBadge.svelte";
   import GridCardTitleList from "./GridCardTitleList.svelte";
   import { dateToString, formatDate, formatMoney, formatPercentage } from "$lib/utils";
-  import { getBaseGovAnnouncementUrl, getBaseGovContractUrl, getBaseGovDocumentUrl } from "$lib";
+  import { getBaseGovAnnouncementUrl, getBaseGovDocumentUrl } from "$lib";
+  import PortalBaseLink from "$lib/components/PortalBaseLink.svelte";
   import InfoBadge from "$lib/components/InfoBadge.svelte";
   import * as Collapsible from "$lib/components/ui/collapsible/index.js";
   import { blur, fade, slide } from "svelte/transition";
@@ -125,7 +126,7 @@
   <ErrorDisplay message={error} />
 {:else if contract}
   <div class="space-y-4">
-    <div class="space-y-0.5 text-lg">
+    <div class="space-y-0.5">
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-muted-foreground text-sm font-semibold tracking-wide uppercase">
           Contrato #{contract.id}
@@ -148,15 +149,11 @@
           </InfoBadge>
         {/if}
       </div>
-      <div class="-space-y-1">
-        <h1 class="text-3xl leading-snug font-semibold">{contract.objectBriefDescription}</h1>
-        {#if contract.description && contract.description != contract.objectBriefDescription}
-          <p class="text-muted-foreground">{contract.description}</p>
-        {/if}
-      </div>
-      <Link class="text-base" url={getBaseGovContractUrl(contract.id)}>
-        Versão original no Portal BASE
-      </Link>
+      <h1 class="text-3xl leading-tight font-semibold">{contract.objectBriefDescription}</h1>
+      {#if contract.description && contract.description != contract.objectBriefDescription}
+        <p class="text-muted-foreground text-lg">{contract.description}</p>
+      {/if}
+      <PortalBaseLink type="contract" entries={[{ id: contract.id }]} />
     </div>
 
     <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">
