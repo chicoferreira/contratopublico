@@ -102,7 +102,7 @@ CREATE TABLE entity_daily (
     publication_date DATE NOT NULL,
     count BIGINT NOT NULL,
     amount BIGINT NOT NULL, -- Currency in cents
-    PRIMARY KEY (entity_id, role, publication_date)
+    PRIMARY KEY (entity_id, role, publication_date) INCLUDE (count, amount)
 );
 
 CREATE TABLE entity_contract_types (
@@ -138,6 +138,10 @@ CREATE TABLE entity_counterparties (
     amount BIGINT NOT NULL, -- Currency in cents
     PRIMARY KEY (entity_id, role, counterparty_id)
 );
+CREATE INDEX idx_entity_counterparties_biggest
+    ON entity_counterparties (entity_id, role, amount DESC, counterparty_id) INCLUDE (count);
+CREATE INDEX idx_entity_counterparties_frequent
+    ON entity_counterparties (entity_id, role, count DESC, counterparty_id) INCLUDE (amount);
 
 CREATE FUNCTION update_entity_statistics() RETURNS trigger AS $$
 DECLARE
