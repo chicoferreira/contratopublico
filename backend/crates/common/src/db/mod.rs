@@ -3,9 +3,14 @@ use jiff_sqlx::{Date, ToSqlx};
 use sqlx::{PgConnection, PgPool, types::Json};
 
 use crate::{
-    Contract, ContractType, CpvCode, Currency, Document, Entity, ProcedureType,
-    location::ExecutionPlace,
+    Contract, ContractType, CpvCode, Currency, Document, Entity, EntityDetails, EntityPortalId,
+    ProcedureType, location::ExecutionPlace,
 };
+
+use entity::{insert_contract_entities_batch, insert_entity_details_batch, insert_portal_id};
+
+pub mod entity;
+pub mod statistics;
 
 struct ContractMainRow {
     id: i64,
@@ -39,25 +44,16 @@ struct ContractMainRow {
     ambient_criteria: bool,
 }
 
-struct EntityRow {
-    id: i64,
-    nif: String,
-    description: String,
+#[derive(Debug, Clone, Copy, PartialEq, sqlx::Type)]
+#[sqlx(type_name = "contract_role", rename_all = "snake_case")]
+pub enum ContractRole {
+    Contracting,
+    Contracted,
 }
 
 struct DocumentRow {
     id: i64,
     description: String,
-}
-
-impl From<EntityRow> for Entity {
-    fn from(row: EntityRow) -> Self {
-        Entity {
-            id: row.id as u64,
-            nif: row.nif,
-            description: row.description,
-        }
-    }
 }
 
 impl From<DocumentRow> for Document {
@@ -143,49 +139,40 @@ impl ContractDatabase {
 
         let Some(main) = main else { return Ok(None) };
 
-        let contracting_fut = sqlx::query_as!(
-            EntityRow,
+        let contract_entities_fut = sqlx::query!(
             r#"
-            SELECT e.id, e.nif, cc.description
-            FROM contract_contracting cc
-            JOIN entities e ON e.id = cc.entity_id
-            WHERE cc.contract_id = $1
+            SELECT role AS "role: ContractRole", entity_id, nif, description
+            FROM contract_entities
+            WHERE contract_id = $1
             "#,
             main.id
         )
         .fetch_all(&self.pool);
 
-        let contracted_fut = sqlx::query_as!(
-            EntityRow,
-            r#"
-            SELECT e.id, e.nif, cc.description
-            FROM contract_contracted cc
-            JOIN entities e ON e.id = cc.entity_id
-            WHERE cc.contract_id = $1
-            "#,
-            main.id
-        )
-        .fetch_all(&self.pool);
-
+        // Entity pages only exist for entities that were contracting or contracted at least once
+        // (the ones in entity_names) so we need to check if they are present (for example in the `entity_names` table)
+        // to see if they actually have a entity page. TODO: add support for empty entity pages for these invitees and contestants that don't have a entity page yet.
         let contestants_fut = sqlx::query_as!(
-            EntityRow,
+            Entity,
             r#"
-            SELECT e.id, e.nif, cc.description
-            FROM contract_contestants cc
-            JOIN entities e ON e.id = cc.entity_id
-            WHERE cc.contract_id = $1
+            SELECT
+                (SELECT n.entity_id FROM entity_names n WHERE n.entity_id = c.entity_id LIMIT 1) AS id,
+                c.nif, c.description
+            FROM contract_contestants c
+            WHERE c.contract_id = $1
             "#,
             main.id
         )
         .fetch_all(&self.pool);
 
         let invitees_fut = sqlx::query_as!(
-            EntityRow,
+            Entity,
             r#"
-            SELECT e.id, e.nif, cc.description
-            FROM contract_invitees cc
-            JOIN entities e ON e.id = cc.entity_id
-            WHERE cc.contract_id = $1
+            SELECT
+                (SELECT n.entity_id FROM entity_names n WHERE n.entity_id = c.entity_id LIMIT 1) AS id,
+                c.nif, c.description
+            FROM contract_invitees c
+            WHERE c.contract_id = $1
             "#,
             main.id
         )
@@ -203,19 +190,27 @@ impl ContractDatabase {
         )
         .fetch_all(&self.pool);
 
-        let (contracting_rows, contracted_rows, contestants_rows, invitees_rows, documents_rows) =
-            tokio::try_join!(
-                contracting_fut,
-                contracted_fut,
-                contestants_fut,
-                invitees_fut,
-                documents_fut
-            )?;
+        let (contract_entities_rows, contestants, invitees, documents_rows) = tokio::try_join!(
+            contract_entities_fut,
+            contestants_fut,
+            invitees_fut,
+            documents_fut
+        )?;
 
-        let contracting: Vec<Entity> = contracting_rows.into_iter().map(Into::into).collect();
-        let contracted: Vec<Entity> = contracted_rows.into_iter().map(Into::into).collect();
-        let contestants: Vec<Entity> = contestants_rows.into_iter().map(Into::into).collect();
-        let invitees: Vec<Entity> = invitees_rows.into_iter().map(Into::into).collect();
+        let mut contracting = vec![];
+        let mut contracted = vec![];
+        for row in contract_entities_rows {
+            let entity = Entity {
+                id: row.entity_id,
+                nif: row.nif,
+                description: row.description,
+            };
+            match row.role {
+                ContractRole::Contracting => contracting.push(entity),
+                ContractRole::Contracted => contracted.push(entity),
+            }
+        }
+
         let documents: Vec<Document> = documents_rows.into_iter().map(Into::into).collect();
 
         Ok(Some(Contract {
@@ -268,47 +263,61 @@ impl ContractDatabase {
 
     /// Deletes every contract, along with the entities and documents.
     pub async fn delete_all_contracts(&self) -> Result<(), sqlx::Error> {
-        sqlx::query("TRUNCATE contracts, entities, documents CASCADE")
+        sqlx::query("TRUNCATE contracts, documents CASCADE")
             .execute(&self.pool)
             .await?;
 
         Ok(())
     }
 
-    pub async fn insert_contracts(&self, contracts: &[Contract]) -> Result<(), sqlx::Error> {
+    pub async fn insert_batch(
+        &self,
+        contracts: &[Contract],
+        portal_ids: &[EntityPortalId],
+        entity_details: &[EntityDetails],
+    ) -> Result<(), sqlx::Error> {
         let mut tx = self.pool.begin().await?;
 
+        // Delete the old version of contracts already joined, so their relationships are replaced
+        // This is done in one batch so the entity statistics trigger runs only once
+        delete_contracts_batch(&mut tx, contracts).await?;
+
+        // TODO: make the insertion of all contracts batched
         for contract in contracts {
             insert_contract(&mut tx, contract).await?;
+        }
+
+        // One batch so the entity statistics trigger runs only once
+        insert_contract_entities_batch(&mut tx, contracts).await?;
+        insert_entity_details_batch(&mut tx, entity_details).await?;
+
+        for portal_id in portal_ids {
+            insert_portal_id(&mut tx, portal_id).await?;
         }
 
         tx.commit().await
     }
 }
 
-async fn insert_contract(tx: &mut PgConnection, contract: &Contract) -> Result<(), sqlx::Error> {
-    // ON DELETE CASCADE also deletes every row of this contract in the relationship tables
-    sqlx::query("DELETE FROM contracts WHERE id = $1")
-        .bind(contract.id as i64)
-        .execute(&mut *tx)
-        .await?;
-
-    for entity in contract
-        .contracting
+async fn delete_contracts_batch(
+    tx: &mut PgConnection,
+    contracts: &[Contract],
+) -> Result<(), sqlx::Error> {
+    let ids: Vec<i64> = contracts
         .iter()
-        .chain(contract.contracted.iter())
-        .chain(contract.contestants.iter())
-        .chain(contract.invitees.iter())
-    {
-        sqlx::query!(
-            "INSERT INTO entities (id, nif) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING",
-            entity.id as i64,
-            entity.nif
-        )
+        .map(|contract| contract.id as i64)
+        .collect();
+
+    // ON DELETE CASCADE also deletes every row of these contracts in the relationship tables
+    sqlx::query("DELETE FROM contracts WHERE id = ANY($1)")
+        .bind(&ids)
         .execute(&mut *tx)
         .await?;
-    }
 
+    Ok(())
+}
+
+async fn insert_contract(tx: &mut PgConnection, contract: &Contract) -> Result<(), sqlx::Error> {
     for document in &contract.documents {
         sqlx::query!(
             "INSERT INTO documents (id, description) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING",
@@ -371,33 +380,12 @@ async fn insert_contract(tx: &mut PgConnection, contract: &Contract) -> Result<(
 
     let contract_id = contract.id as i64;
 
-    for entity in &contract.contracting {
-        sqlx::query!(
-                "INSERT INTO contract_contracting (contract_id, entity_id, description) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
-                contract_id,
-                entity.id as i64,
-                entity.description
-            )
-            .execute(&mut *tx)
-            .await?;
-    }
-
-    for entity in &contract.contracted {
-        sqlx::query!(
-                "INSERT INTO contract_contracted (contract_id, entity_id, description) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
-                contract_id,
-                entity.id as i64,
-                entity.description
-            )
-            .execute(&mut *tx)
-            .await?;
-    }
-
     for entity in &contract.contestants {
         sqlx::query!(
-                "INSERT INTO contract_contestants (contract_id, entity_id, description) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
+                "INSERT INTO contract_contestants (contract_id, entity_id, nif, description) VALUES ($1, $2, $3, $4)",
                 contract_id,
-                entity.id as i64,
+                entity.id,
+                entity.nif,
                 entity.description
             )
             .execute(&mut *tx)
@@ -406,9 +394,10 @@ async fn insert_contract(tx: &mut PgConnection, contract: &Contract) -> Result<(
 
     for entity in &contract.invitees {
         sqlx::query!(
-                "INSERT INTO contract_invitees (contract_id, entity_id, description) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
+                "INSERT INTO contract_invitees (contract_id, entity_id, nif, description) VALUES ($1, $2, $3, $4)",
                 contract_id,
-                entity.id as i64,
+                entity.id,
+                entity.nif,
                 entity.description
             )
             .execute(&mut *tx)
@@ -433,7 +422,7 @@ mod tests {
     use sqlx::PgPool;
 
     use crate::{
-        Contract, ContractType, CpvCode, Currency, Document, Entity, ProcedureType,
+        Contract, ContractType, CpvCode, Currency, Document, Entity, EntityPortalId, ProcedureType,
         db::ContractDatabase,
         location::{Country, ExecutionPlace, Municipality},
     };
@@ -449,13 +438,13 @@ mod tests {
             initial_contractual_price: Currency(100000),
             description: Some("Detailed description of the contract".to_string()),
             contracting: vec![Entity {
-                id: 1,
-                nif: "123456789".to_string(),
+                id: Some("123456789".to_string()),
+                nif: Some("123456789".to_string()),
                 description: "Test Contracting Entity".to_string(),
             }],
             contracted: vec![Entity {
-                id: 2,
-                nif: "987654321".to_string(),
+                id: None,
+                nif: None,
                 description: "Test Contracted Entity".to_string(),
             }],
             cpvs: vec![CpvCode::parse("72000000-5").unwrap()],
@@ -469,7 +458,18 @@ mod tests {
                 ExecutionPlace::Country(Country::Spain),
             ],
             contract_fundamentation_type: "Legal basis".to_string(),
-            contestants: vec![],
+            contestants: vec![
+                Entity {
+                    id: Some("123456789".to_string()),
+                    nif: Some("123456789".to_string()),
+                    description: "Test Contracting Entity".to_string(),
+                },
+                Entity {
+                    id: Some("p-7".to_string()),
+                    nif: None,
+                    description: "Test Contestant Entity".to_string(),
+                },
+            ],
             invitees: vec![],
             documents: vec![Document {
                 id: 1,
@@ -495,18 +495,27 @@ mod tests {
 
         assert_eq!(None, db.get_contract(contract.id).await?);
 
-        db.insert_contracts(std::slice::from_ref(&contract)).await?;
+        let portal_id = EntityPortalId {
+            contract_id: contract.id,
+            entity_id: "123456789".to_string(),
+            portal_id: 7,
+        };
+        db.insert_batch(std::slice::from_ref(&contract), &[portal_id], &[])
+            .await?;
 
+        let mut expected = contract.clone();
+        expected.contestants[1].id = None;
         let contract_from_db = db.get_contract(contract.id).await?;
-        assert_eq!(Some(contract.clone()), contract_from_db);
+        assert_eq!(Some(expected), contract_from_db);
+
+        let portal_ids: i64 = sqlx::query_scalar("SELECT count(*) FROM entity_portal_ids")
+            .fetch_one(&db.pool)
+            .await?;
+        assert_eq!(portal_ids, 1);
 
         db.delete_all_contracts().await?;
 
         assert_eq!(None, db.get_contract(contract.id).await?);
-        let entities: i64 = sqlx::query_scalar("SELECT count(*) FROM entities")
-            .fetch_one(&db.pool)
-            .await?;
-        assert_eq!(entities, 0);
 
         Ok(())
     }

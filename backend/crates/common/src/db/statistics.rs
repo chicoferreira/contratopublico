@@ -87,7 +87,7 @@ mod tests {
         };
 
         contract_database
-            .insert_contracts(&[contract])
+            .insert_batch(&[contract], &[], &[])
             .await
             .unwrap();
     }

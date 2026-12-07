@@ -1,8 +1,7 @@
-use std::hash::{DefaultHasher, Hash, Hasher};
-
 use anyhow::Context;
 use common::{
-    Contract, ContractType, Currency, Document, Entity, ProcedureType,
+    Contract, ContractSource, ContractType, Currency, Document, Entity, EntityDetails,
+    EntityPortalId, ProcedureType,
     cpv::CpvCode,
     location::{Country, ExecutionPlace, Municipality, Region},
 };
@@ -462,6 +461,36 @@ fn api_entities(entities: &Option<Vec<BaseApiEntity>>) -> Vec<Entity> {
         .collect()
 }
 
+fn portal_entity_id(nif: &str, portal_id: u64) -> String {
+    // Without a NIF, only the portal id identifies the entity, so use it in the format `p-<portalBaseId>`
+    nif_entity_id(nif).unwrap_or_else(|| format!("p-{portal_id}"))
+}
+
+/// Turns a NIF as written on a contract into its `entity_id`, so that all spellings of one NIF
+/// (`pt 500 074 372`, `PT500074372`, `500074372`) group into one entity.
+///
+/// `None` when the NIF has no letter or digit, like `-`.
+fn nif_entity_id(nif: &str) -> Option<String> {
+    // Keep only letters, digits and dashes, in uppercase, so "pt 500 074 372" becomes "PT500074372"
+    let nif = nif
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '-')
+        .collect::<String>()
+        .to_ascii_uppercase();
+
+    if !nif.chars().any(|c| c.is_ascii_alphanumeric()) {
+        return None;
+    }
+
+    // Drop the PT of a Portuguese NIF, so "PT500074372" and "500074372" are the same entity
+    match nif.strip_prefix("PT") {
+        Some(digits) if digits.len() == 9 && digits.chars().all(|c| c.is_ascii_digit()) => {
+            Some(digits.to_string())
+        }
+        _ => Some(nif),
+    }
+}
+
 fn api_contestants(contestants: &Option<Vec<Text>>) -> Vec<Entity> {
     contestants
         .iter()
@@ -492,17 +521,11 @@ fn api_invitees(invitees: &Option<Vec<BaseApiInvitee>>) -> Vec<Entity> {
 }
 
 fn api_entity(nif: &str, description: &str) -> Entity {
-    let nif = nif.trim().trim_matches('-').trim().to_string();
-    let description = description.trim().to_string();
-
-    let mut hasher = DefaultHasher::new();
-    (&nif, &description).hash(&mut hasher);
-
     Entity {
-        // TODO: the API doesn't expose the Portal BASE entity id, so for now the id is a hash of the NIF and name
-        id: hasher.finish(),
-        nif,
-        description,
+        // Without a NIF, the API has nothing else to identify the entity by
+        id: nif_entity_id(nif),
+        nif: clean_nif(nif),
+        description: description.trim().to_string(),
     }
 }
 
@@ -510,11 +533,18 @@ fn portal_entities(entities: &[BasePortalEntity]) -> Vec<Entity> {
     entities
         .iter()
         .map(|entity| Entity {
-            id: entity.id,
+            id: Some(portal_entity_id(&entity.nif, entity.id)),
+            nif: clean_nif(&entity.nif),
             description: entity.description.to_string(),
-            nif: entity.nif.to_string(),
         })
         .collect()
+}
+
+fn clean_nif(nif: &str) -> Option<String> {
+    match nif.trim() {
+        "" | "-" => None,
+        nif => Some(nif.to_string()),
+    }
 }
 
 fn portal_documents(documents: &[BasePortalDocument]) -> Vec<Document> {
@@ -681,6 +711,38 @@ mod tests {
         ] {
             assert!(parse_execution_place(value).is_err(), "{value}");
         }
+    }
+
+    #[test]
+    fn drops_empty_nifs() {
+        assert_eq!(clean_nif(""), None);
+        assert_eq!(clean_nif(" "), None);
+        assert_eq!(clean_nif(" - "), None);
+        assert_eq!(clean_nif(" 500077568 "), Some("500077568".to_string()));
+        assert_eq!(clean_nif("ES-B98938541"), Some("ES-B98938541".to_string()));
+    }
+
+    #[test]
+    fn groups_entities_by_nif_or_portal_id() {
+        let cases = [
+            ("500077568", Some("500077568")),
+            ("PT500074372", Some("500074372")),
+            ("ES-B98938541", Some("ES-B98938541")),
+            ("B98938541", Some("B98938541")),
+            ("pt 500 074 372", Some("500074372")),
+            ("PT5000743720", Some("PT5000743720")),
+            ("47-4577320", Some("47-4577320")),
+            ("", None),
+            (" - ", None),
+            (".", None),
+        ];
+        for (nif, expected) in cases {
+            assert_eq!(nif_entity_id(nif).as_deref(), expected, "{nif:?}");
+        }
+
+        assert_eq!(portal_entity_id("PT500074372", 11076), "500074372");
+        assert_eq!(portal_entity_id("-", 3034527), "p-3034527");
+        assert_eq!(api_entity("-", "").id, None);
     }
 
     #[test]

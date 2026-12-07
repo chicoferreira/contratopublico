@@ -34,10 +34,7 @@ CREATE TYPE procedure_type AS ENUM (
     'excluded_contracting'
 );
 
-CREATE TABLE entities (
-    id BIGINT PRIMARY KEY,
-    nif TEXT NOT NULL
-);
+CREATE TYPE contract_role AS ENUM ('contracting', 'contracted');
 
 CREATE TABLE documents (
     id BIGINT PRIMARY KEY,
@@ -81,37 +78,30 @@ CREATE INDEX idx_contracts_pubdate_cover
     INCLUDE (initial_contractual_price);
 
 -- Relationship tables for many-to-many fields on Contract
-CREATE TABLE contract_contracting (
+CREATE TABLE contract_entities (
     contract_id BIGINT NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
-    entity_id BIGINT NOT NULL REFERENCES entities(id),
-    description TEXT NOT NULL,
-    PRIMARY KEY (contract_id, entity_id)
+    role contract_role NOT NULL,
+    entity_id TEXT,
+    nif TEXT,
+    description TEXT NOT NULL
 );
-CREATE INDEX idx_contract_contracting_entity ON contract_contracting(entity_id);
-
-CREATE TABLE contract_contracted (
-    contract_id BIGINT NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
-    entity_id BIGINT NOT NULL REFERENCES entities(id),
-    description TEXT NOT NULL,
-    PRIMARY KEY (contract_id, entity_id)
-);
-CREATE INDEX idx_contract_contracted_entity ON contract_contracted(entity_id);
+CREATE INDEX idx_contract_entities_contract ON contract_entities(contract_id);
 
 CREATE TABLE contract_contestants (
     contract_id BIGINT NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
-    entity_id BIGINT NOT NULL REFERENCES entities(id),
-    description TEXT NOT NULL,
-    PRIMARY KEY (contract_id, entity_id)
+    entity_id TEXT,
+    nif TEXT,
+    description TEXT NOT NULL
 );
-CREATE INDEX idx_contract_contestants_entity ON contract_contestants(entity_id);
+CREATE INDEX idx_contract_contestants_contract ON contract_contestants(contract_id);
 
 CREATE TABLE contract_invitees (
     contract_id BIGINT NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
-    entity_id BIGINT NOT NULL REFERENCES entities(id),
-    description TEXT NOT NULL,
-    PRIMARY KEY (contract_id, entity_id)
+    entity_id TEXT,
+    nif TEXT,
+    description TEXT NOT NULL
 );
-CREATE INDEX idx_contract_invitees_entity ON contract_invitees(entity_id);
+CREATE INDEX idx_contract_invitees_contract ON contract_invitees(contract_id);
 
 CREATE TABLE contract_documents (
     contract_id BIGINT NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,

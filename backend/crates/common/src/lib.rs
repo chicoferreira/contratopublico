@@ -9,7 +9,6 @@ pub mod cpv;
 pub mod db;
 pub mod location;
 pub mod searchdb;
-pub mod statistics;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Contract {
@@ -162,8 +161,8 @@ impl From<CpvCode> for Cpv {
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
 pub struct Entity {
-    pub id: u64,
-    pub nif: String,
+    pub id: Option<String>,
+    pub nif: Option<String>,
     pub description: String,
 }
 
