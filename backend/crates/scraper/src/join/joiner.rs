@@ -22,14 +22,19 @@ const EXECUTION_PLACE_PLACEHOLDERS: [&str; 3] = [
     "Concelho não determinado",
 ];
 
-pub fn join_contract(sources: Sources) -> anyhow::Result<Contract> {
+pub struct JoinedContract {
+    pub contract: Contract,
+    pub portal_ids: Vec<EntityPortalId>,
+}
+
+pub fn join_contract(sources: Sources) -> anyhow::Result<JoinedContract> {
     if let Some(api) = sources.get_api().filter(|api| !api.unknown.is_empty()) {
         let id = api.id;
         let fields = api.unknown.keys().collect_vec();
         log::warn!("BASE API contract {id} has unknown fields: {fields:?}");
     }
 
-    Ok(Contract {
+    let contract = Contract {
         id: sources.api_first(|c| c.id, |c| c.id),
         procedure_type: sources.try_api_first(
             |c| parse_procedure_type(&c.procedure_type),
@@ -176,6 +181,11 @@ pub fn join_contract(sources: Sources) -> anyhow::Result<Contract> {
         ),
         ambient_criteria: sources
             .api_first(|c| &c.ambient_criteria == "Sim", |c| c.ambient_criteria),
+    };
+
+    Ok(JoinedContract {
+        contract,
+        portal_ids: sources.portal_or_default(portal_ids),
     })
 }
 
@@ -203,6 +213,13 @@ impl<'a> Sources<'a> {
         match self {
             Self::Api(contract) | Self::Both(contract, _) => Some(contract),
             Self::Portal(_) => None,
+        }
+    }
+
+    fn get_portal(&self) -> Option<&BasePortalContract> {
+        match self {
+            Self::Portal(contract) | Self::Both(_, contract) => Some(contract),
+            Self::Api(_) => None,
         }
     }
 
@@ -290,11 +307,8 @@ impl<'a> Sources<'a> {
         }
     }
 
-    fn portal_or_default<T: Default>(&self, portal: impl FnOnce(&BasePortalContract) -> T) -> T {
-        match self {
-            Self::Portal(contract) | Self::Both(_, contract) => portal(contract),
-            Self::Api(_) => T::default(),
-        }
+    fn portal_or_default<T: Default>(&self, f: impl FnOnce(&BasePortalContract) -> T) -> T {
+        self.get_portal().map(f).unwrap_or_default()
     }
 }
 
@@ -536,6 +550,20 @@ fn portal_entities(entities: &[BasePortalEntity]) -> Vec<Entity> {
             id: Some(portal_entity_id(&entity.nif, entity.id)),
             nif: clean_nif(&entity.nif),
             description: entity.description.to_string(),
+        })
+        .collect()
+}
+
+fn portal_ids(contract: &BasePortalContract) -> Vec<EntityPortalId> {
+    contract
+        .contracting
+        .iter()
+        .chain(&contract.contracted)
+        .flatten()
+        .map(|entity| EntityPortalId {
+            contract_id: contract.id,
+            entity_id: portal_entity_id(&entity.nif, entity.id),
+            portal_id: entity.id,
         })
         .collect()
 }

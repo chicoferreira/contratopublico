@@ -166,6 +166,14 @@ pub struct Entity {
     pub description: String,
 }
 
+/// The Portal BASE id of a contracting or contracted entity, on one contract.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EntityPortalId {
+    pub contract_id: u64,
+    pub entity_id: String,
+    pub portal_id: u64,
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
 pub struct Document {
     pub id: u64,
