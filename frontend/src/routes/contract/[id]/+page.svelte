@@ -13,7 +13,6 @@
     Tag,
     Users,
   } from "@lucide/svelte";
-  import GridCard from "./GridCard.svelte";
   import GridCardTitle from "./GridCardTitle.svelte";
   import GridSubCard from "./GridSubCard.svelte";
   import GridSubCardList from "./GridSubCardList.svelte";
@@ -455,8 +454,4 @@
       </div>
     </div>
   </div>
-{:else}
-  <GridCard>
-    <p class="text-muted-foreground text-sm">Não encontrámos o contrato pedido.</p>
-  </GridCard>
 {/if}
