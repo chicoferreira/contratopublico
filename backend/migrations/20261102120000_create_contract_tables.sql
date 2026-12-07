@@ -83,9 +83,144 @@ CREATE TABLE contract_entities (
     role contract_role NOT NULL,
     entity_id TEXT,
     nif TEXT,
-    description TEXT NOT NULL
+    description TEXT NOT NULL,
+    -- Copied from contracts
+    publication_date DATE NOT NULL,
+    price BIGINT NOT NULL, -- Currency in cents
+    contract_types contract_type[] NOT NULL,
+    procedure_type procedure_type
 );
 CREATE INDEX idx_contract_entities_contract ON contract_entities(contract_id);
+
+CREATE TABLE entity_daily (
+    entity_id TEXT NOT NULL,
+    role contract_role NOT NULL,
+    publication_date DATE NOT NULL,
+    count BIGINT NOT NULL,
+    amount BIGINT NOT NULL, -- Currency in cents
+    PRIMARY KEY (entity_id, role, publication_date)
+);
+
+CREATE TABLE entity_contract_types (
+    entity_id TEXT NOT NULL,
+    role contract_role NOT NULL,
+    contract_type contract_type NOT NULL,
+    count BIGINT NOT NULL,
+    amount BIGINT NOT NULL, -- Currency in cents
+    PRIMARY KEY (entity_id, role, contract_type)
+);
+
+CREATE TABLE entity_procedure_types (
+    entity_id TEXT NOT NULL,
+    role contract_role NOT NULL,
+    procedure_type procedure_type,
+    count BIGINT NOT NULL,
+    amount BIGINT NOT NULL, -- Currency in cents
+    UNIQUE NULLS NOT DISTINCT (entity_id, role, procedure_type)
+);
+
+CREATE TABLE entity_names (
+    entity_id TEXT NOT NULL,
+    description TEXT NOT NULL,
+    count BIGINT NOT NULL,
+    PRIMARY KEY (entity_id, description)
+);
+
+CREATE TABLE entity_counterparties (
+    entity_id TEXT NOT NULL,
+    role contract_role NOT NULL,
+    counterparty_id TEXT NOT NULL,
+    count BIGINT NOT NULL,
+    amount BIGINT NOT NULL, -- Currency in cents
+    PRIMARY KEY (entity_id, role, counterparty_id)
+);
+
+CREATE FUNCTION update_entity_statistics() RETURNS trigger AS $$
+DECLARE
+    sign BIGINT := CASE TG_OP WHEN 'INSERT' THEN 1 ELSE -1 END;
+BEGIN
+    IF TG_OP = 'TRUNCATE' THEN
+        TRUNCATE entity_daily, entity_contract_types, entity_procedure_types, entity_names, entity_counterparties;
+        RETURN NULL;
+    END IF;
+
+    INSERT INTO entity_daily AS t (entity_id, role, publication_date, count, amount)
+    SELECT entity_id, role, publication_date, sign * count(*), sign * sum(price)
+    FROM changed
+    WHERE entity_id IS NOT NULL
+    GROUP BY entity_id, role, publication_date
+    ON CONFLICT (entity_id, role, publication_date)
+    DO UPDATE SET count = t.count + excluded.count, amount = t.amount + excluded.amount;
+
+    INSERT INTO entity_contract_types AS t (entity_id, role, contract_type, count, amount)
+    SELECT entity_id, role, contract_type, sign * count(*), sign * sum(price)
+    FROM changed, unnest(contract_types) AS contract_type
+    WHERE entity_id IS NOT NULL
+    GROUP BY entity_id, role, contract_type
+    ON CONFLICT (entity_id, role, contract_type)
+    DO UPDATE SET count = t.count + excluded.count, amount = t.amount + excluded.amount;
+
+    INSERT INTO entity_procedure_types AS t (entity_id, role, procedure_type, count, amount)
+    SELECT entity_id, role, procedure_type, sign * count(*), sign * sum(price)
+    FROM changed
+    WHERE entity_id IS NOT NULL
+    GROUP BY entity_id, role, procedure_type
+    ON CONFLICT (entity_id, role, procedure_type)
+    DO UPDATE SET count = t.count + excluded.count, amount = t.amount + excluded.amount;
+
+    INSERT INTO entity_names AS t (entity_id, description, count)
+    SELECT entity_id, description, sign * count(*)
+    FROM changed
+    WHERE entity_id IS NOT NULL
+    GROUP BY entity_id, description
+    ON CONFLICT (entity_id, description)
+    DO UPDATE SET count = t.count + excluded.count;
+
+    INSERT INTO entity_counterparties AS t (entity_id, role, counterparty_id, count, amount)
+    SELECT a.entity_id, a.role, b.entity_id, sign * count(*), sign * sum(a.price)
+    FROM changed a
+    JOIN changed b ON b.contract_id = a.contract_id AND b.role <> a.role
+    WHERE a.entity_id IS NOT NULL AND b.entity_id IS NOT NULL
+    GROUP BY a.entity_id, a.role, b.entity_id
+    ON CONFLICT (entity_id, role, counterparty_id)
+    DO UPDATE SET count = t.count + excluded.count, amount = t.amount + excluded.amount;
+
+    IF TG_OP = 'DELETE' THEN
+        DELETE FROM entity_daily t USING changed c
+        WHERE t.count = 0
+            AND (t.entity_id, t.role, t.publication_date) = (c.entity_id, c.role, c.publication_date);
+
+        DELETE FROM entity_contract_types t USING changed c, unnest(c.contract_types) AS ct (contract_type)
+        WHERE t.count = 0
+            AND (t.entity_id, t.role, t.contract_type) = (c.entity_id, c.role, ct.contract_type);
+
+        DELETE FROM entity_procedure_types t USING changed c
+        WHERE t.count = 0
+            AND (t.entity_id, t.role) = (c.entity_id, c.role)
+            AND t.procedure_type IS NOT DISTINCT FROM c.procedure_type;
+
+        DELETE FROM entity_names t USING changed c
+        WHERE t.count = 0
+            AND (t.entity_id, t.description) = (c.entity_id, c.description);
+
+        DELETE FROM entity_counterparties t USING changed a
+        JOIN changed b ON b.contract_id = a.contract_id AND b.role <> a.role
+        WHERE t.count = 0
+            AND (t.entity_id, t.role, t.counterparty_id) = (a.entity_id, a.role, b.entity_id);
+    END IF;
+
+    RETURN NULL;
+END
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER contract_entities_inserted AFTER INSERT ON contract_entities
+REFERENCING NEW TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION update_entity_statistics();
+
+CREATE TRIGGER contract_entities_deleted AFTER DELETE ON contract_entities
+REFERENCING OLD TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION update_entity_statistics();
+
+CREATE TRIGGER contract_entities_truncated AFTER TRUNCATE ON contract_entities
+FOR EACH STATEMENT EXECUTE FUNCTION update_entity_statistics();
 
 CREATE TABLE entity_portal_ids (
     contract_id BIGINT NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
