@@ -43,6 +43,7 @@ services:
       - RUST_LOG=info
       - SAVED_PAGES_PATH=/data/scraper/saved_pages.json
       - BLOCKLIST_PATH=/data/backend/blocklist.json
+      - RATE_LIMITS=200ms/2,6s/200
       - SCRAPER_INTERVAL
       - BASE_API_TOKEN
       - MEILISEARCH_URL=http://meilisearch:7700

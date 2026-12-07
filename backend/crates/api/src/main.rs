@@ -1,4 +1,4 @@
-use crate::{blocklist::Blocklist, state::AppState};
+use crate::{blocklist::Blocklist, rate_limit::RateLimit, state::AppState};
 use anyhow::Context;
 use clap::Parser;
 use common::{
@@ -50,6 +50,8 @@ struct Args {
     scraper_config: ScraperConfig,
     #[clap(long, env, default_value = "../data/backend/blocklist.json")]
     blocklist_path: PathBuf,
+    #[clap(long, env, value_delimiter = ',')]
+    rate_limits: Vec<RateLimit>,
 }
 
 #[derive(clap::Args)]
@@ -97,8 +99,12 @@ async fn main() -> anyhow::Result<()> {
 
     tokio::spawn(statistics::run_reload_statistics_task(app_state.clone()));
 
-    let backend_router =
-        router::router(app_state, blocklist).into_make_service_with_connect_info::<SocketAddr>();
+    if args.rate_limits.is_empty() {
+        warn!("RATE_LIMITS is not set, rate limiting is disabled");
+    }
+
+    let backend_router = router::router(app_state, blocklist, args.rate_limits)
+        .into_make_service_with_connect_info::<SocketAddr>();
 
     let backend_listener = tokio::net::TcpListener::bind(args.bind_url)
         .await
