@@ -8,12 +8,12 @@
 
 <footer class="bg-muted/30 mt-auto border-y">
   <div class="container mx-auto px-4 py-7 text-sm">
-    <nav class="text-muted-foreground mb-8 flex items-center justify-center gap-3">
-      <a href="/changelog" class="hover:text-primary transition-colors">Changelog</a>
-      <Separator orientation="vertical" class="hidden !h-4 sm:block" />
-      <a href="/privacy" class="hover:text-primary transition-colors">Privacidade</a>
-    </nav>
     <div class="flex flex-col items-center space-y-5 text-center">
+      <nav class="text-muted-foreground flex items-center justify-center gap-3">
+        <a href="/changelog" class="hover:text-primary transition-colors">Changelog</a>
+        <Separator orientation="vertical" class="hidden !h-4 sm:block" />
+        <a href="/privacy" class="hover:text-primary transition-colors">Privacidade</a>
+      </nav>
       <div class="text-muted-foreground max-w-2xl space-y-2">
         <p>
           Site não afiliado ao
