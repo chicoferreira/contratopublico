@@ -36,6 +36,8 @@ CREATE TYPE procedure_type AS ENUM (
 
 CREATE TYPE contract_role AS ENUM ('contracting', 'contracted');
 
+CREATE TYPE contract_source AS ENUM ('base_portal', 'base_api');
+
 CREATE TABLE documents (
     id BIGINT PRIMARY KEY,
     description TEXT NOT NULL
@@ -229,6 +231,19 @@ CREATE TABLE entity_portal_ids (
     PRIMARY KEY (entity_id, portal_id, contract_id)
 );
 CREATE INDEX idx_entity_portal_ids_contract ON entity_portal_ids(contract_id);
+
+CREATE TABLE entity_details (
+    entity_id TEXT PRIMARY KEY,
+    contract_id BIGINT NOT NULL,
+    publication_date DATE NOT NULL,
+    nif TEXT NOT NULL,
+    source contract_source NOT NULL, -- Used to check if the details should be replaced after a new contract appears (API takes priority over Portal since its more rich)
+    country TEXT,
+    region TEXT,
+    entity_type TEXT,
+    activity TEXT,
+    sme BOOLEAN
+);
 
 CREATE TABLE contract_contestants (
     contract_id BIGINT NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,

@@ -1,7 +1,7 @@
 use serde::{Serialize, de::DeserializeOwned};
 use sqlx::{PgPool, Postgres, Transaction, postgres::PgListener, types::Json};
 
-use crate::sources::ContractSource;
+use common::ContractSource;
 
 #[derive(Debug, Clone)]
 pub struct RawContractDatabase {
@@ -292,7 +292,7 @@ mod tests {
     use sqlx::PgPool;
 
     use super::RawContractDatabase;
-    use crate::sources::ContractSource;
+    use common::ContractSource;
 
     async fn contract_ids(pool: &PgPool, table: &str) -> Vec<i64> {
         sqlx::query_scalar(sqlx::AssertSqlSafe(format!(

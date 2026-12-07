@@ -5,7 +5,9 @@ use croner::Cron;
 use jiff::{Timestamp, ZonedDateTime, tz::TimeZone};
 use log::{error, info};
 
-use crate::sources::{ContractSource, base_api::client::BaseApiClient, db::RawContractDatabase};
+use common::ContractSource;
+
+use crate::sources::{base_api::client::BaseApiClient, db::RawContractDatabase};
 
 // Every hour, on the hour (UTC)
 const RECENT_SYNC_SCHEDULE: &str = "0 0 * * * *";

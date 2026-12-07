@@ -25,6 +25,7 @@ const EXECUTION_PLACE_PLACEHOLDERS: [&str; 3] = [
 pub struct JoinedContract {
     pub contract: Contract,
     pub portal_ids: Vec<EntityPortalId>,
+    pub entity_details: Vec<EntityDetails>,
 }
 
 pub fn join_contract(sources: Sources) -> anyhow::Result<JoinedContract> {
@@ -186,6 +187,8 @@ pub fn join_contract(sources: Sources) -> anyhow::Result<JoinedContract> {
     Ok(JoinedContract {
         contract,
         portal_ids: sources.portal_or_default(portal_ids),
+        entity_details: sources
+            .try_api_first(api_entity_details, |c| Ok(portal_entity_details(c)))?,
     })
 }
 
@@ -564,6 +567,69 @@ fn portal_ids(contract: &BasePortalContract) -> Vec<EntityPortalId> {
             contract_id: contract.id,
             entity_id: portal_entity_id(&entity.nif, entity.id),
             portal_id: entity.id,
+        })
+        .collect()
+}
+
+fn api_entity_details(contract: &BaseApiContract) -> anyhow::Result<Vec<EntityDetails>> {
+    contract
+        .contracting
+        .iter()
+        .chain(&contract.contracted)
+        .flatten()
+        .filter_map(|entity| parse_api_entity_details(contract.id, entity).transpose())
+        .collect()
+}
+
+fn parse_api_entity_details(
+    contract_id: u64,
+    entity: &BaseApiEntity,
+) -> anyhow::Result<Option<EntityDetails>> {
+    let Some(nif) = nif_entity_id(&entity.nif) else {
+        return Ok(None);
+    };
+
+    Ok(Some(EntityDetails {
+        contract_id,
+        entity_id: nif.clone(),
+        nif,
+        source: ContractSource::BaseApi,
+        country: parse_api_country(&entity.country_code)?,
+        region: entity.nuts_description.as_ref().and_then(Text::non_empty),
+        entity_type: entity.entity_type.as_ref().and_then(Text::non_empty),
+        activity: entity.activity.as_ref().and_then(Text::non_empty),
+        sme: Some(entity.sme.as_deref() == Some("Sim")),
+    }))
+}
+
+fn parse_api_country(code: &Option<Text>) -> anyhow::Result<Option<Country>> {
+    let Some(code) = code.as_ref().and_then(Text::non_empty) else {
+        return Ok(None);
+    };
+    let country =
+        Country::from_iso3(&code).with_context(|| format!("Unknown country code: {code}"))?;
+    Ok(Some(country))
+}
+
+fn portal_entity_details(contract: &BasePortalContract) -> Vec<EntityDetails> {
+    contract
+        .contracting
+        .iter()
+        .chain(&contract.contracted)
+        .flatten()
+        .filter_map(|entity| {
+            let nif = nif_entity_id(&entity.nif)?;
+            Some(EntityDetails {
+                contract_id: contract.id,
+                entity_id: nif.clone(),
+                nif,
+                source: ContractSource::BasePortal,
+                country: None,
+                region: None,
+                entity_type: None,
+                activity: None,
+                sme: None,
+            })
         })
         .collect()
 }

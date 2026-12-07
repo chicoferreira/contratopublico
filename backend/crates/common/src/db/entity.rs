@@ -61,6 +61,78 @@ pub(crate) async fn insert_contract_entities_batch(
     Ok(())
 }
 
+pub(crate) async fn insert_entity_details_batch(
+    tx: &mut PgConnection,
+    entity_details: &[EntityDetails],
+) -> Result<(), sqlx::Error> {
+    let contract_ids: Vec<i64> = entity_details
+        .iter()
+        .map(|d| d.contract_id as i64)
+        .collect();
+    let entity_ids: Vec<&str> = entity_details
+        .iter()
+        .map(|d| d.entity_id.as_str())
+        .collect();
+    let nifs: Vec<&str> = entity_details.iter().map(|d| d.nif.as_str()).collect();
+    let sources: Vec<ContractSource> = entity_details.iter().map(|d| d.source).collect();
+    let countries: Vec<Option<&str>> = entity_details
+        .iter()
+        .map(|d| d.country.map(|country| country.label()))
+        .collect();
+    let regions: Vec<Option<&str>> = entity_details.iter().map(|d| d.region.as_deref()).collect();
+    let entity_types: Vec<Option<&str>> = entity_details
+        .iter()
+        .map(|d| d.entity_type.as_deref())
+        .collect();
+    let activities: Vec<Option<&str>> = entity_details
+        .iter()
+        .map(|d| d.activity.as_deref())
+        .collect();
+    let smes: Vec<Option<bool>> = entity_details.iter().map(|d| d.sme).collect();
+
+    sqlx::query!(
+        r#"
+        INSERT INTO entity_details AS t (
+            entity_id, contract_id, publication_date, nif, source, country, region, entity_type, activity, sme
+        )
+        SELECT DISTINCT ON (d.entity_id)
+            d.entity_id, d.contract_id, c.publication_date, d.nif, d.source, d.country, d.region, d.entity_type,
+            d.activity, d.sme
+        FROM UNNEST(
+            $1::bigint[], $2::text[], $3::text[], $4::contract_source[], $5::text[], $6::text[], $7::text[],
+            $8::text[], $9::bool[]
+        ) AS d (contract_id, entity_id, nif, source, country, region, entity_type, activity, sme)
+        JOIN contracts c ON c.id = d.contract_id
+        ORDER BY d.entity_id, d.source = 'base_api' DESC, c.publication_date DESC, d.contract_id DESC
+        ON CONFLICT (entity_id) DO UPDATE SET
+            contract_id = excluded.contract_id,
+            publication_date = excluded.publication_date,
+            nif = excluded.nif,
+            source = excluded.source,
+            country = excluded.country,
+            region = excluded.region,
+            entity_type = excluded.entity_type,
+            activity = excluded.activity,
+            sme = excluded.sme
+        WHERE (excluded.source = 'base_api', excluded.publication_date, excluded.contract_id)
+            >= (t.source = 'base_api', t.publication_date, t.contract_id)
+        "#,
+        &contract_ids,
+        &entity_ids as &[&str],
+        &nifs as &[&str],
+        &sources as &[ContractSource],
+        &countries as &[Option<&str>],
+        &regions as &[Option<&str>],
+        &entity_types as &[Option<&str>],
+        &activities as &[Option<&str>],
+        &smes as &[Option<bool>],
+    )
+    .execute(&mut *tx)
+    .await?;
+
+    Ok(())
+}
+
 pub(crate) async fn insert_portal_id(
     tx: &mut PgConnection,
     portal_id: &EntityPortalId,
@@ -192,4 +264,50 @@ mod tests {
         Ok(())
     }
 
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn entity_details_come_from_the_most_recent_api_contract(
+        pg_pool: PgPool,
+    ) -> sqlx::Result<()> {
+        use crate::ContractSource::{BaseApi, BasePortal};
+
+        let db = ContractDatabase::new(pg_pool);
+
+        let older = contract(1, 1, 0, Some("A"), None);
+        let newer = contract(2, 2, 0, Some("A"), None);
+        let newest = contract(3, 3, 0, Some("A"), None);
+        let details = |contract_id, source| EntityDetails {
+            contract_id,
+            entity_id: "A".to_string(),
+            nif: "A".to_string(),
+            source,
+            country: None,
+            region: None,
+            entity_type: None,
+            activity: None,
+            sme: None,
+        };
+        let source_contract = async || {
+            sqlx::query_scalar::<_, i64>("SELECT contract_id FROM entity_details")
+                .fetch_one(&db.pool)
+                .await
+        };
+
+        db.insert_batch(
+            &[newer, older.clone()],
+            &[],
+            &[details(2, BaseApi), details(1, BaseApi)],
+        )
+        .await?;
+        assert_eq!(source_contract().await?, 2);
+
+        db.insert_batch(&[older], &[], &[details(1, BaseApi)])
+            .await?;
+        assert_eq!(source_contract().await?, 2);
+
+        db.insert_batch(&[newest], &[], &[details(3, BasePortal)])
+            .await?;
+        assert_eq!(source_contract().await?, 2);
+
+        Ok(())
+    }
 }
