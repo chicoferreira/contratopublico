@@ -15,6 +15,7 @@ anyhow = "1.0.105"
 env_logger = "0.11.12"
 governor = "0.10.4"
 tower = "0.5.3"
+tower-http = { version = "0.6.11", features = ["compression-gzip", "compression-br"] }
 log = "0.4.35"
 reqwest = { version = "0.13.5", features = ["json", "query", "form", "socks", "stream"] }
 serde_json = "1.0.154"
