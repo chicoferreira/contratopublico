@@ -1,0 +1,77 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT\n                c.counterparty_id AS id,\n                (\n                    SELECT d.nif\n                    FROM entity_details d\n                    WHERE d.entity_id = c.counterparty_id\n                ) AS \"nif?\",\n                (\n                    SELECT n.description\n                    FROM entity_names n\n                    WHERE n.entity_id = c.counterparty_id\n                    ORDER BY n.count DESC, n.description\n                    LIMIT 1\n                ) AS \"name!\",\n                c.count, c.amount\n            FROM entity_counterparties c\n            WHERE c.entity_id = $1 AND c.role = $2\n            ORDER BY c.amount DESC, c.counterparty_id\n            LIMIT 20\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "entity_counterparties",
+            "name": "counterparty_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nif?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "count",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "entity_counterparties",
+            "name": "count"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "amount",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "entity_counterparties",
+            "name": "amount"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        {
+          "Custom": {
+            "name": "contract_role",
+            "kind": {
+              "Enum": [
+                "contracting",
+                "contracted"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "142206c6ea44d70d224120ff24fe73fccfa3f76b7180bf3e7df64b5cb5449afe"
+}

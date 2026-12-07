@@ -1,18 +1,13 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n            SELECT e.id, e.nif, cc.description\n            FROM contract_contestants cc\n            JOIN entities e ON e.id = cc.entity_id\n            WHERE cc.contract_id = $1\n            ",
+  "query": "\n            SELECT\n                (SELECT n.entity_id FROM entity_names n WHERE n.entity_id = c.entity_id LIMIT 1) AS id,\n                c.nif, c.description\n            FROM contract_contestants c\n            WHERE c.contract_id = $1\n            ",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
         "name": "id",
-        "type_info": "Int8",
-        "origin": {
-          "Table": {
-            "table": "entities",
-            "name": "id"
-          }
-        }
+        "type_info": "Text",
+        "origin": "Expression"
       },
       {
         "ordinal": 1,
@@ -20,7 +15,7 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "entities",
+            "table": "contract_contestants",
             "name": "nif"
           }
         }
@@ -43,10 +38,10 @@
       ]
     },
     "nullable": [
-      false,
-      false,
+      null,
+      true,
       false
     ]
   },
-  "hash": "9ab03bdd6a699a4d3c4cf1a22e67b82aea894cbc80dff442babe3539b0986982"
+  "hash": "88b8afa1567de8a79fd15fe0347dfd19fcc1da6acdb0747b7e3c84b5fac8ac22"
 }

@@ -15,7 +15,10 @@ use axum_extra::{
     TypedHeader,
     headers::{CacheControl, ContentType},
 };
-use common::{cpv, statistics::Statistics};
+use common::{
+    cpv,
+    db::{entity::Entity, statistics::Statistics},
+};
 use garde::Validate;
 use governor::Quota;
 use serde::Deserialize;
@@ -48,6 +51,7 @@ pub fn router(app_state: AppState, blocklist: Arc<Blocklist>) -> Router {
             Router::new()
                 .route("/api/search", post(search))
                 .route("/api/contract/{id}", get(contract))
+                .route("/api/entity/{id}", get(entity))
                 .route_layer(RateLimitLayer::new(hourly_rate_limit))
                 .route_layer(RateLimitLayer::new(contract_rate_limit)),
         )
@@ -139,4 +143,12 @@ pub async fn contract(
     let contract = state.get_contract(id).await?.map(ContractDetails::from);
 
     Ok(Json(contract))
+}
+
+#[axum::debug_handler]
+pub async fn entity(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<Option<Entity>>, AppError> {
+    Ok(Json(state.get_entity(&id).await?))
 }

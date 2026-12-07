@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT nif, country, region, entity_type, activity, sme FROM entity_details WHERE entity_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "nif",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "entity_details",
+            "name": "nif"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "country",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "entity_details",
+            "name": "country"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "region",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "entity_details",
+            "name": "region"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "entity_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "entity_details",
+            "name": "entity_type"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "activity",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "entity_details",
+            "name": "activity"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "sme",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "entity_details",
+            "name": "sme"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "c7788a7f348aa3762f05b9439587b563eefdaf990f2391d60f074335d25b2255"
+}

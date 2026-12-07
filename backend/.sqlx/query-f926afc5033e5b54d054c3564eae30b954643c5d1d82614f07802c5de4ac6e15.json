@@ -1,0 +1,74 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT role AS \"role: ContractRole\", entity_id, nif, description\n            FROM contract_entities\n            WHERE contract_id = $1\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "role: ContractRole",
+        "type_info": {
+          "Custom": {
+            "name": "contract_role",
+            "kind": {
+              "Enum": [
+                "contracting",
+                "contracted"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "contract_entities",
+            "name": "role"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "entity_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "contract_entities",
+            "name": "entity_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "nif",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "contract_entities",
+            "name": "nif"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "contract_entities",
+            "name": "description"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "f926afc5033e5b54d054c3564eae30b954643c5d1d82614f07802c5de4ac6e15"
+}

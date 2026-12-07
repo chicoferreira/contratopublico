@@ -5,8 +5,9 @@ use std::{
 
 use anyhow::Context;
 use common::{
-    Contract, SearchableContract, db::ContractDatabase, searchdb::SearchDatabase,
-    statistics::Statistics,
+    Contract, SearchableContract,
+    db::{ContractDatabase, entity::Entity, statistics::Statistics},
+    searchdb::SearchDatabase,
 };
 use meilisearch_sdk::settings::{PaginationSetting, Settings};
 use serde::Serialize;
@@ -177,6 +178,13 @@ impl AppState {
     pub async fn get_contract(&self, id: u64) -> AppResult<Option<Contract>> {
         self.contract_database
             .get_contract(id)
+            .await
+            .map_err(Into::into)
+    }
+
+    pub async fn get_entity(&self, id: &str) -> AppResult<Option<Entity>> {
+        self.contract_database
+            .get_entity(id)
             .await
             .map_err(Into::into)
     }
