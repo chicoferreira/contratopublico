@@ -39,7 +39,7 @@
         </InfoPopover>
       </Popover.Content>
     </Popover.Root>
-    <div class="font-medium break-words">
+    <div class="space-y-1.5 font-medium break-words">
       {@render value()}
     </div>
   </div>

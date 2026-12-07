@@ -17,6 +17,8 @@
   import GridSubCard from "./GridSubCard.svelte";
   import GridSubCardList from "./GridSubCardList.svelte";
   import StatCard from "$lib/components/StatCard.svelte";
+  import EntityName from "$lib/components/EntityName.svelte";
+  import NifPopover from "$lib/components/NifPopover.svelte";
   import ContractProcedureTypeBadge from "$lib/components/ContractProcedureTypeBadge.svelte";
   import ContractTypeBadge from "$lib/components/ContractTypeBadge.svelte";
   import GridCardTitleList from "./GridCardTitleList.svelte";
@@ -29,6 +31,7 @@
   import SlowDown from "$lib/components/SlowDown.svelte";
   import HeadMeta from "$lib/components/HeadMeta.svelte";
   import { DEFAULT_DESCRIPTION, SITE_NAME } from "$lib/meta";
+  import type { Entity } from "$lib/types/api";
 
   const { data } = $props();
   const contract = $derived(data.contract);
@@ -103,6 +106,16 @@
       : `Ver mais ${remainingExecutionPlaces.length} ${remainingExecutionPlaces.length === 1 ? "local" : "locais"}`,
   );
 </script>
+
+{#snippet entityRow(e: Entity)}
+  <div class="flex gap-3">
+    <Building class="text-muted-foreground mt-1 hidden size-4 shrink-0 sm:block" />
+    <div class="min-w-0 flex-1">
+      <EntityName id={e.id} name={e.description} />
+      <div class="text-muted-foreground text-xs"><NifPopover nif={e.nif} /></div>
+    </div>
+  </div>
+{/snippet}
 
 <HeadMeta title={metaTitle} description={metaDescription} />
 
@@ -220,27 +233,15 @@
           : "Entidades contratantes"}
         icon={FileText}
         elements={contract.contracting}
-        fallback="Nenhuma entidade contratante">
-        {#snippet renderElement(contracting)}
-          <GridSubCard>
-            <p class="leading-tight font-semibold">{contracting.description}</p>
-            <p class="text-muted-foreground text-xs">NIF {contracting.nif}</p>
-          </GridSubCard>
-        {/snippet}
-      </GridCardTitleList>
+        fallback="Nenhuma entidade contratante"
+        renderElement={entityRow} />
 
       <GridCardTitleList
         title={contract.contracted.length === 1 ? "Entidade contratada" : "Entidades contratadas"}
         icon={Building}
         elements={contract.contracted}
-        fallback="Nenhuma entidade contratada">
-        {#snippet renderElement(contracted)}
-          <GridSubCard>
-            <p class="leading-tight font-semibold">{contracted.description}</p>
-            <p class="text-muted-foreground text-xs">NIF {contracted.nif}</p>
-          </GridSubCard>
-        {/snippet}
-      </GridCardTitleList>
+        fallback="Nenhuma entidade contratada"
+        renderElement={entityRow} />
     </div>
 
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -303,9 +304,9 @@
           {#if contract.nonWrittenContractJustificationTypes.length}
             <p class="text-muted-foreground">
               Justificação não escrita:
-              {#each contract.nonWrittenContractJustificationTypes as justification, index (`${justification}-${index}`)}
-                <span class="text-foreground block font-medium">{justification}</span>
-              {/each}
+              <span class="text-foreground font-medium">
+                {contract.nonWrittenContractJustificationTypes.join("; ")}
+              </span>
             </p>
           {/if}
           {#if contract.observations}
@@ -423,28 +424,16 @@
                 <GridSubCardList
                   title="Concorrentes"
                   elements={contract.contestants}
-                  fallback="Sem concorrentes associados">
-                  {#snippet renderElement(elem)}
-                    <GridSubCard>
-                      <p class="leading-tight font-semibold">{elem.description}</p>
-                      <p class="text-muted-foreground text-xs">NIF {elem.nif}</p>
-                    </GridSubCard>
-                  {/snippet}
-                </GridSubCardList>
+                  fallback="Sem concorrentes associados"
+                  renderElement={entityRow} />
               {/if}
 
               {#if contract.invitees.length > 0}
                 <GridSubCardList
                   title="Convidados"
                   elements={contract.invitees}
-                  fallback="Sem convidados associados">
-                  {#snippet renderElement(elem)}
-                    <GridSubCard>
-                      <p class="leading-tight font-semibold">{elem.description}</p>
-                      <p class="text-muted-foreground text-xs">NIF {elem.nif}</p>
-                    </GridSubCard>
-                  {/snippet}
-                </GridSubCardList>
+                  fallback="Sem convidados associados"
+                  renderElement={entityRow} />
               {/if}
             </div>
           {:else}
