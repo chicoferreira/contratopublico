@@ -93,6 +93,8 @@ CREATE TABLE contract_entities (
     procedure_type procedure_type
 );
 CREATE INDEX idx_contract_entities_contract ON contract_entities(contract_id);
+CREATE INDEX idx_contract_entities_biggest ON contract_entities (entity_id, role, price DESC);
+CREATE INDEX idx_contract_entities_recent ON contract_entities (entity_id, role, publication_date DESC);
 
 CREATE TABLE entity_daily (
     entity_id TEXT NOT NULL,

@@ -1,0 +1,39 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO entity_details AS t (\n            entity_id, contract_id, publication_date, nif, source, country, region, entity_type, activity, sme\n        )\n        SELECT DISTINCT ON (d.entity_id)\n            d.entity_id, d.contract_id, c.publication_date, d.nif, d.source, d.country, d.region, d.entity_type,\n            d.activity, d.sme\n        FROM UNNEST(\n            $1::bigint[], $2::text[], $3::text[], $4::contract_source[], $5::text[], $6::text[], $7::text[],\n            $8::text[], $9::bool[]\n        ) AS d (contract_id, entity_id, nif, source, country, region, entity_type, activity, sme)\n        JOIN contracts c ON c.id = d.contract_id\n        ORDER BY d.entity_id, d.source = 'base_api' DESC, c.publication_date DESC, d.contract_id DESC\n        ON CONFLICT (entity_id) DO UPDATE SET\n            contract_id = excluded.contract_id,\n            publication_date = excluded.publication_date,\n            nif = excluded.nif,\n            source = excluded.source,\n            country = excluded.country,\n            region = excluded.region,\n            entity_type = excluded.entity_type,\n            activity = excluded.activity,\n            sme = excluded.sme\n        WHERE (excluded.source = 'base_api', excluded.publication_date, excluded.contract_id)\n            >= (t.source = 'base_api', t.publication_date, t.contract_id)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8Array",
+        "TextArray",
+        "TextArray",
+        {
+          "Custom": {
+            "name": "contract_source[]",
+            "kind": {
+              "Array": {
+                "Custom": {
+                  "name": "contract_source",
+                  "kind": {
+                    "Enum": [
+                      "base_portal",
+                      "base_api"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "BoolArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "26b577d4593bfd4b9f45a7460f8cf5d2b94ed439ce884fdc8b55e3bca0ebc226"
+}
