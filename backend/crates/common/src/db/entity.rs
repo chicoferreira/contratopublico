@@ -76,3 +76,120 @@ pub(crate) async fn insert_portal_id(
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use sqlx::PgPool;
+
+    use crate::{
+        Contract, ContractType, Currency, Entity, EntityDetails, ProcedureType,
+        db::ContractDatabase,
+    };
+
+    fn contract(
+        id: u64,
+        day: i8,
+        price: isize,
+        contracting: Option<&str>,
+        contracted: Option<&str>,
+    ) -> Contract {
+        let entity = |id: Option<&str>| {
+            vec![Entity {
+                id: id.map(str::to_string),
+                nif: None,
+                description: format!("Name {day}"),
+            }]
+        };
+
+        Contract {
+            id,
+            publication_date: jiff::civil::date(2026, 1, day),
+            initial_contractual_price: Currency(price),
+            contracting: entity(contracting),
+            contracted: entity(contracted),
+            contract_types: vec![ContractType::GoodsAcquisition, ContractType::Other],
+            procedure_type: (day == 1).then_some(ProcedureType::DirectAward),
+            ..Contract::default()
+        }
+    }
+
+    async fn assert_entity_statistics_match_recompute(db: &ContractDatabase) -> sqlx::Result<()> {
+        let expected_by_table = [
+            (
+                "entity_daily",
+                "SELECT entity_id, role, publication_date, count(*), sum(price) FROM entities GROUP BY 1, 2, 3",
+            ),
+            (
+                "entity_contract_types",
+                "SELECT entity_id, role, contract_type, count(*), sum(price) FROM entities, unnest(contract_types) AS contract_type GROUP BY 1, 2, 3",
+            ),
+            (
+                "entity_procedure_types",
+                "SELECT entity_id, role, procedure_type, count(*), sum(price) FROM entities GROUP BY 1, 2, 3",
+            ),
+            (
+                "entity_names",
+                "SELECT entity_id, description, count(*) FROM entities GROUP BY 1, 2",
+            ),
+            (
+                "entity_counterparties",
+                "SELECT a.entity_id, a.role, b.entity_id, count(*), sum(a.price) FROM entities a JOIN entities b ON b.contract_id = a.contract_id AND b.role <> a.role GROUP BY 1, 2, 3",
+            ),
+        ];
+
+        for (table, expected) in expected_by_table {
+            let differences: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+                r#"
+                WITH entities AS (
+                    SELECT e.contract_id, e.role, e.entity_id, e.description, c.publication_date,
+                        c.initial_contractual_price AS price, c.contract_types, c.procedure_type
+                    FROM contract_entities e
+                    JOIN contracts c ON c.id = e.contract_id
+                    WHERE e.entity_id IS NOT NULL
+                ),
+                expected AS ({expected})
+                SELECT count(*) FROM (
+                    (TABLE {table} EXCEPT TABLE expected)
+                    UNION ALL
+                    (TABLE expected EXCEPT TABLE {table})
+                ) AS differences
+                "#
+            )))
+            .fetch_one(&db.pool)
+            .await?;
+
+            assert_eq!(differences, 0, "{table} differs from a full recompute");
+        }
+
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn entity_statistics_match_a_full_recompute(pg_pool: PgPool) -> sqlx::Result<()> {
+        let db = ContractDatabase::new(pg_pool);
+
+        let contracts = [
+            contract(1, 1, 100, Some("A"), Some("B")),
+            contract(2, 1, 200, Some("A"), None),
+            contract(3, 2, 300, Some("B"), Some("A")),
+        ];
+        db.insert_batch(&contracts, &[], &[]).await?;
+        assert_entity_statistics_match_recompute(&db).await?;
+
+        let rejoined = [
+            contract(1, 2, 150, Some("A"), Some("C")),
+            contract(2, 1, 200, Some("B"), Some("A")),
+        ];
+        db.insert_batch(&rejoined, &[], &[]).await?;
+        assert_entity_statistics_match_recompute(&db).await?;
+
+        db.delete_contracts(&[3]).await?;
+        assert_entity_statistics_match_recompute(&db).await?;
+
+        db.delete_all_contracts().await?;
+        assert_entity_statistics_match_recompute(&db).await?;
+
+        Ok(())
+    }
+
+}
