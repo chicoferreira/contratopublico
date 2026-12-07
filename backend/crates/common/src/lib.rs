@@ -159,6 +159,13 @@ impl From<CpvCode> for Cpv {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Type)]
+#[sqlx(type_name = "contract_source", rename_all = "snake_case")]
+pub enum ContractSource {
+    BasePortal,
+    BaseApi,
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
 pub struct Entity {
     pub id: Option<String>,
@@ -172,6 +179,19 @@ pub struct EntityPortalId {
     pub contract_id: u64,
     pub entity_id: String,
     pub portal_id: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EntityDetails {
+    pub contract_id: u64,
+    pub entity_id: String,
+    pub nif: String,
+    pub source: ContractSource,
+    pub country: Option<Country>,
+    pub region: Option<String>,
+    pub entity_type: Option<String>,
+    pub activity: Option<String>,
+    pub sme: Option<bool>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]

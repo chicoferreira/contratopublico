@@ -1,7 +1,6 @@
 use crate::{
     metrics::{self, ContractFailure},
     sources::{
-        ContractSource,
         base_portal::{
             self, BasePortalContract, client::ContractSort, store::Store,
             throttled_client::ThrottledClient,
@@ -10,6 +9,7 @@ use crate::{
     },
 };
 use anyhow::Context;
+use common::ContractSource;
 use log::{error, info};
 use std::{collections::VecDeque, time::Duration};
 use tokio::time::Instant;
