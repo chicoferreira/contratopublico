@@ -17,10 +17,10 @@ async function proxyRequest(method: string, path: string, request: Request, isSu
 
   const url = `${BACKEND_URL}/api/${path}`;
 
-  const options: RequestInit = {
-    method,
-    headers: request.headers,
-  };
+  const headers = new Headers(request.headers);
+  headers.set("accept-encoding", "identity");
+
+  const options: RequestInit = { method, headers };
 
   if (method !== "GET" && method !== "HEAD") {
     options.body = await request.text();

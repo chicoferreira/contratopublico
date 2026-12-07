@@ -20,6 +20,7 @@ use common::{
 };
 use garde::Validate;
 use serde::Deserialize;
+use tower_http::compression::CompressionLayer;
 
 use crate::{
     access_log,
@@ -52,6 +53,7 @@ pub fn router(state: AppState, blocklist: Arc<Blocklist>, rate_limits: Vec<RateL
         .layer(DefaultBodyLimit::max(MAX_BODY_SIZE))
         .route_layer(middleware::from_fn_with_state(blocklist, blocklist_layer))
         .route_layer(middleware::from_fn(metrics::track_metrics_layer))
+        .layer(CompressionLayer::new())
         .layer(middleware::from_fn(access_log::access_log_layer))
         .with_state(state)
 }
