@@ -3,6 +3,7 @@ import {
   type CpvList,
   type Filters,
   type GetContractResponse,
+  type GetEntityResponse,
   type LocationNode,
   type SearchContractsRequest,
   type SearchContractsResponse,
@@ -74,6 +75,10 @@ export function searchContracts(
 
 export function getContract(id: number, fetchFn = fetch): Promise<ApiResult<GetContractResponse>> {
   return apiFetch(fetchFn, `/api/contract/${id}`);
+}
+
+export function getEntity(id: string, fetchFn = fetch): Promise<ApiResult<GetEntityResponse>> {
+  return apiFetch(fetchFn, `/api/entity/${encodeURIComponent(id)}`);
 }
 
 export function parseSearchRequestFromParams(
