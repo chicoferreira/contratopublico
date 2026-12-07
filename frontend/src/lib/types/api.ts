@@ -70,8 +70,8 @@ export type ContractType =
   | "other";
 
 export interface Entity {
-  id: number;
-  nif: string;
+  id: string | null;
+  nif: string | null;
   description: string;
 }
 
