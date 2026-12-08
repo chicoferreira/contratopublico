@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n            SELECT portal_id AS id, count(*) AS \"count!\"\n            FROM entity_portal_ids\n            WHERE entity_id = $1\n            GROUP BY portal_id\n            ORDER BY count(*) DESC, portal_id\n            ",
+  "query": "\n            SELECT portal_id AS id, count\n            FROM entity_portal_ids\n            WHERE entity_id = $1\n            ORDER BY count DESC, portal_id\n            ",
   "describe": {
     "columns": [
       {
@@ -16,9 +16,14 @@
       },
       {
         "ordinal": 1,
-        "name": "count!",
+        "name": "count",
         "type_info": "Int8",
-        "origin": "Expression"
+        "origin": {
+          "Table": {
+            "table": "entity_portal_ids",
+            "name": "count"
+          }
+        }
       }
     ],
     "parameters": {
@@ -28,8 +33,8 @@
     },
     "nullable": [
       false,
-      null
+      false
     ]
   },
-  "hash": "c360fb5c5e0ce0f7d8b8f9a258ed6339562b48d52621e87ddc58e0736d5e3138"
+  "hash": "6d5767907afe5d876f24c67c1b947e850deaab4de96abff9436e6c12fc2fa801"
 }

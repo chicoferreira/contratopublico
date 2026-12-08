@@ -86,6 +86,7 @@ CREATE TABLE contract_entities (
     entity_id TEXT,
     nif TEXT,
     description TEXT NOT NULL,
+    portal_id BIGINT,
     -- Copied from contracts
     publication_date DATE NOT NULL,
     price BIGINT NOT NULL, -- Currency in cents
@@ -130,6 +131,13 @@ CREATE TABLE entity_names (
     PRIMARY KEY (entity_id, description)
 );
 
+CREATE TABLE entity_portal_ids (
+    entity_id TEXT NOT NULL,
+    portal_id BIGINT NOT NULL,
+    count BIGINT NOT NULL,
+    PRIMARY KEY (entity_id, portal_id)
+);
+
 CREATE TABLE entity_counterparties (
     entity_id TEXT NOT NULL,
     role contract_role NOT NULL,
@@ -148,7 +156,8 @@ DECLARE
     sign BIGINT := CASE TG_OP WHEN 'INSERT' THEN 1 ELSE -1 END;
 BEGIN
     IF TG_OP = 'TRUNCATE' THEN
-        TRUNCATE entity_daily, entity_contract_types, entity_procedure_types, entity_names, entity_counterparties;
+        TRUNCATE entity_daily, entity_contract_types, entity_procedure_types, entity_names, entity_portal_ids,
+            entity_counterparties;
         RETURN NULL;
     END IF;
 
@@ -184,6 +193,14 @@ BEGIN
     ON CONFLICT (entity_id, description)
     DO UPDATE SET count = t.count + excluded.count;
 
+    INSERT INTO entity_portal_ids AS t (entity_id, portal_id, count)
+    SELECT entity_id, portal_id, sign * count(*)
+    FROM changed
+    WHERE entity_id IS NOT NULL AND portal_id IS NOT NULL
+    GROUP BY entity_id, portal_id
+    ON CONFLICT (entity_id, portal_id)
+    DO UPDATE SET count = t.count + excluded.count;
+
     INSERT INTO entity_counterparties AS t (entity_id, role, counterparty_id, count, amount)
     SELECT a.entity_id, a.role, b.entity_id, sign * count(*), sign * sum(a.price)
     FROM changed a
@@ -211,6 +228,10 @@ BEGIN
         WHERE t.count = 0
             AND (t.entity_id, t.description) = (c.entity_id, c.description);
 
+        DELETE FROM entity_portal_ids t USING changed c
+        WHERE t.count = 0
+            AND (t.entity_id, t.portal_id) = (c.entity_id, c.portal_id);
+
         DELETE FROM entity_counterparties t USING changed a
         JOIN changed b ON b.contract_id = a.contract_id AND b.role <> a.role
         WHERE t.count = 0
@@ -230,19 +251,11 @@ REFERENCING OLD TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION update_enti
 CREATE TRIGGER contract_entities_truncated AFTER TRUNCATE ON contract_entities
 FOR EACH STATEMENT EXECUTE FUNCTION update_entity_statistics();
 
-CREATE TABLE entity_portal_ids (
-    contract_id BIGINT NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
-    entity_id TEXT NOT NULL,
-    portal_id BIGINT NOT NULL,
-    PRIMARY KEY (entity_id, portal_id, contract_id)
-);
-CREATE INDEX idx_entity_portal_ids_contract ON entity_portal_ids(contract_id);
-
 CREATE TABLE entity_details (
     entity_id TEXT PRIMARY KEY,
     contract_id BIGINT NOT NULL,
     publication_date DATE NOT NULL,
-    nif TEXT NOT NULL,
+    nif TEXT,
     source contract_source NOT NULL, -- Used to check if the details should be replaced after a new contract appears (API takes priority over Portal since its more rich)
     country TEXT,
     region TEXT,

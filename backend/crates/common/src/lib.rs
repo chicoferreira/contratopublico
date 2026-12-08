@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::Type;
 
 use cpv::CpvCode;
+use db::ContractRole;
 use location::{Country, ExecutionPlace, Municipality, Region};
 
 pub mod cpv;
@@ -173,19 +174,12 @@ pub struct Entity {
     pub description: String,
 }
 
-/// The Portal BASE id of a contracting or contracted entity, on one contract.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct EntityPortalId {
+#[derive(Debug, Clone)]
+pub struct ContractEntity {
     pub contract_id: u64,
-    pub entity_id: String,
-    pub portal_id: u64,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct EntityDetails {
-    pub contract_id: u64,
-    pub entity_id: String,
-    pub nif: String,
+    pub role: ContractRole,
+    pub entity: Entity,
+    pub portal_id: Option<u64>,
     pub source: ContractSource,
     pub country: Option<Country>,
     pub region: Option<String>,

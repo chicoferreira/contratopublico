@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, types::Json};
 
 use crate::{
-    Contract, ContractSource, ContractType, EntityDetails, EntityPortalId, ProcedureType,
+    ContractEntity, ContractSource, ContractType, ProcedureType,
     db::{ContractDatabase, ContractRole},
 };
 
@@ -112,11 +112,10 @@ impl ContractDatabase {
         let portal_ids_fut = sqlx::query_as!(
             EntityFoundPortalId,
             r#"
-            SELECT portal_id AS id, count(*) AS "count!"
+            SELECT portal_id AS id, count
             FROM entity_portal_ids
             WHERE entity_id = $1
-            GROUP BY portal_id
-            ORDER BY count(*) DESC, portal_id
+            ORDER BY count DESC, portal_id
             "#,
             id
         )
@@ -137,7 +136,7 @@ impl ContractDatabase {
 
         Ok(Some(Entity {
             name,
-            nif: details.as_ref().map(|d| d.nif.clone()),
+            nif: details.as_ref().and_then(|d| d.nif.clone()),
             country: details.as_ref().and_then(|d| d.country.clone()),
             region: details.as_ref().and_then(|d| d.region.clone()),
             entity_type: details.as_ref().and_then(|d| d.entity_type.clone()),
@@ -344,44 +343,42 @@ impl ContractDatabase {
 
 pub(crate) async fn insert_contract_entities_batch(
     tx: &mut PgConnection,
-    contracts: &[Contract],
+    entities: &[ContractEntity],
 ) -> Result<(), sqlx::Error> {
     let mut contract_ids = vec![];
     let mut roles = vec![];
     let mut entity_ids = vec![];
     let mut nifs = vec![];
     let mut descriptions = vec![];
+    let mut portal_ids = vec![];
 
-    for contract in contracts {
-        let contracting = contract
-            .contracting
-            .iter()
-            .map(|e| (ContractRole::Contracting, e));
-        let contracted = contract
-            .contracted
-            .iter()
-            .map(|e| (ContractRole::Contracted, e));
-
-        for (role, entity) in contracting.chain(contracted) {
-            contract_ids.push(contract.id as i64);
-            roles.push(role);
-            entity_ids.push(entity.id.as_deref());
-            nifs.push(entity.nif.as_deref());
-            descriptions.push(entity.description.as_str());
-        }
+    for ContractEntity {
+        contract_id,
+        role,
+        entity,
+        portal_id,
+        ..
+    } in entities
+    {
+        contract_ids.push(*contract_id as i64);
+        roles.push(*role);
+        entity_ids.push(entity.id.as_deref());
+        nifs.push(entity.nif.as_deref());
+        descriptions.push(entity.description.as_str());
+        portal_ids.push(portal_id.map(|id| id as i64));
     }
 
     sqlx::query!(
         r#"
         INSERT INTO contract_entities (
-            contract_id, role, entity_id, nif, description,
+            contract_id, role, entity_id, nif, description, portal_id,
             publication_date, price, contract_types, procedure_type
         )
         SELECT
-            e.contract_id, e.role, e.entity_id, e.nif, e.description,
+            e.contract_id, e.role, e.entity_id, e.nif, e.description, e.portal_id,
             c.publication_date, c.initial_contractual_price, c.contract_types, c.procedure_type
-        FROM UNNEST($1::bigint[], $2::contract_role[], $3::text[], $4::text[], $5::text[])
-            AS e (contract_id, role, entity_id, nif, description)
+        FROM UNNEST($1::bigint[], $2::contract_role[], $3::text[], $4::text[], $5::text[], $6::bigint[])
+            AS e (contract_id, role, entity_id, nif, description, portal_id)
         JOIN contracts c ON c.id = e.contract_id
         "#,
         &contract_ids,
@@ -389,6 +386,7 @@ pub(crate) async fn insert_contract_entities_batch(
         &entity_ids as &[Option<&str>],
         &nifs as &[Option<&str>],
         &descriptions as &[&str],
+        &portal_ids as &[Option<i64>],
     )
     .execute(&mut *tx)
     .await?;
@@ -398,32 +396,33 @@ pub(crate) async fn insert_contract_entities_batch(
 
 pub(crate) async fn insert_entity_details_batch(
     tx: &mut PgConnection,
-    entity_details: &[EntityDetails],
+    entities: &[ContractEntity],
 ) -> Result<(), sqlx::Error> {
-    let contract_ids: Vec<i64> = entity_details
-        .iter()
-        .map(|d| d.contract_id as i64)
-        .collect();
-    let entity_ids: Vec<&str> = entity_details
-        .iter()
-        .map(|d| d.entity_id.as_str())
-        .collect();
-    let nifs: Vec<&str> = entity_details.iter().map(|d| d.nif.as_str()).collect();
-    let sources: Vec<ContractSource> = entity_details.iter().map(|d| d.source).collect();
-    let countries: Vec<Option<&str>> = entity_details
-        .iter()
-        .map(|d| d.country.map(|country| country.label()))
-        .collect();
-    let regions: Vec<Option<&str>> = entity_details.iter().map(|d| d.region.as_deref()).collect();
-    let entity_types: Vec<Option<&str>> = entity_details
-        .iter()
-        .map(|d| d.entity_type.as_deref())
-        .collect();
-    let activities: Vec<Option<&str>> = entity_details
-        .iter()
-        .map(|d| d.activity.as_deref())
-        .collect();
-    let smes: Vec<Option<bool>> = entity_details.iter().map(|d| d.sme).collect();
+    let mut contract_ids = vec![];
+    let mut entity_ids = vec![];
+    let mut nifs = vec![];
+    let mut sources = vec![];
+    let mut countries = vec![];
+    let mut regions = vec![];
+    let mut entity_types = vec![];
+    let mut activities = vec![];
+    let mut smes = vec![];
+
+    for entity in entities {
+        let Some(entity_id) = &entity.entity.id else {
+            continue;
+        };
+
+        contract_ids.push(entity.contract_id as i64);
+        entity_ids.push(entity_id.as_str());
+        nifs.push(entity.entity.nif.as_deref());
+        sources.push(entity.source);
+        countries.push(entity.country.map(|country| country.label()));
+        regions.push(entity.region.as_deref());
+        entity_types.push(entity.entity_type.as_deref());
+        activities.push(entity.activity.as_deref());
+        smes.push(entity.sme);
+    }
 
     sqlx::query!(
         r#"
@@ -454,7 +453,7 @@ pub(crate) async fn insert_entity_details_batch(
         "#,
         &contract_ids,
         &entity_ids as &[&str],
-        &nifs as &[&str],
+        &nifs as &[Option<&str>],
         &sources as &[ContractSource],
         &countries as &[Option<&str>],
         &regions as &[Option<&str>],
@@ -468,30 +467,32 @@ pub(crate) async fn insert_entity_details_batch(
     Ok(())
 }
 
-pub(crate) async fn insert_portal_id(
-    tx: &mut PgConnection,
-    portal_id: &EntityPortalId,
-) -> Result<(), sqlx::Error> {
-    sqlx::query!(
-        "INSERT INTO entity_portal_ids (contract_id, entity_id, portal_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
-        portal_id.contract_id as i64,
-        portal_id.entity_id,
-        portal_id.portal_id as i64
-    )
-    .execute(&mut *tx)
-    .await?;
-
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use sqlx::PgPool;
 
     use crate::{
-        Contract, ContractType, Currency, Entity, EntityDetails, ProcedureType,
-        db::ContractDatabase,
+        Contract, ContractEntity, ContractSource, ContractType, Currency, Entity, ProcedureType,
+        db::{ContractDatabase, ContractRole},
     };
+
+    #[derive(Clone)]
+    struct TestContract {
+        contract: Contract,
+        entities: Vec<ContractEntity>,
+    }
+
+    impl TestContract {
+        fn contracting_portal_id(mut self, portal_id: u64) -> Self {
+            self.entities[0].portal_id = Some(portal_id);
+            self
+        }
+
+        fn contracting_source(mut self, source: ContractSource) -> Self {
+            self.entities[0].source = source;
+            self
+        }
+    }
 
     fn contract(
         id: u64,
@@ -499,25 +500,49 @@ mod tests {
         price: isize,
         contracting: Option<&str>,
         contracted: Option<&str>,
-    ) -> Contract {
-        let entity = |id: Option<&str>| {
-            vec![Entity {
-                id: id.map(str::to_string),
+    ) -> TestContract {
+        let entity = |role, entity_id: Option<&str>| ContractEntity {
+            contract_id: id,
+            role,
+            entity: Entity {
+                id: entity_id.map(str::to_string),
                 nif: None,
                 description: format!("Name {day}"),
-            }]
+            },
+            portal_id: None,
+            source: ContractSource::BaseApi,
+            country: None,
+            region: None,
+            entity_type: None,
+            activity: None,
+            sme: None,
         };
 
-        Contract {
-            id,
-            publication_date: jiff::civil::date(2026, 1, day),
-            initial_contractual_price: Currency(price),
-            contracting: entity(contracting),
-            contracted: entity(contracted),
-            contract_types: vec![ContractType::GoodsAcquisition, ContractType::Other],
-            procedure_type: (day == 1).then_some(ProcedureType::DirectAward),
-            ..Contract::default()
+        TestContract {
+            contract: Contract {
+                id,
+                publication_date: jiff::civil::date(2026, 1, day),
+                initial_contractual_price: Currency(price),
+                contract_types: vec![ContractType::GoodsAcquisition, ContractType::Other],
+                procedure_type: (day == 1).then_some(ProcedureType::DirectAward),
+                ..Contract::default()
+            },
+            entities: vec![
+                entity(ContractRole::Contracting, contracting),
+                entity(ContractRole::Contracted, contracted),
+            ],
         }
+    }
+
+    async fn insert(
+        db: &ContractDatabase,
+        contracts: impl IntoIterator<Item = TestContract>,
+    ) -> sqlx::Result<()> {
+        let (contracts, entities): (Vec<_>, Vec<_>) = contracts
+            .into_iter()
+            .map(|c| (c.contract, c.entities))
+            .unzip();
+        db.insert_batch(&contracts, &entities.concat()).await
     }
 
     async fn assert_entity_statistics_match_recompute(db: &ContractDatabase) -> sqlx::Result<()> {
@@ -539,6 +564,10 @@ mod tests {
                 "SELECT entity_id, description, count(*) FROM entities GROUP BY 1, 2",
             ),
             (
+                "entity_portal_ids",
+                "SELECT entity_id, portal_id, count(*) FROM entities WHERE portal_id IS NOT NULL GROUP BY 1, 2",
+            ),
+            (
                 "entity_counterparties",
                 "SELECT a.entity_id, a.role, b.entity_id, count(*), sum(a.price) FROM entities a JOIN entities b ON b.contract_id = a.contract_id AND b.role <> a.role GROUP BY 1, 2, 3",
             ),
@@ -548,7 +577,7 @@ mod tests {
             let differences: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
                 r#"
                 WITH entities AS (
-                    SELECT e.contract_id, e.role, e.entity_id, e.description, c.publication_date,
+                    SELECT e.contract_id, e.role, e.entity_id, e.description, e.portal_id, c.publication_date,
                         c.initial_contractual_price AS price, c.contract_types, c.procedure_type
                     FROM contract_entities e
                     JOIN contracts c ON c.id = e.contract_id
@@ -576,18 +605,18 @@ mod tests {
         let db = ContractDatabase::new(pg_pool);
 
         let contracts = [
-            contract(1, 1, 100, Some("A"), Some("B")),
+            contract(1, 1, 100, Some("A"), Some("B")).contracting_portal_id(7),
             contract(2, 1, 200, Some("A"), None),
             contract(3, 2, 300, Some("B"), Some("A")),
         ];
-        db.insert_batch(&contracts, &[], &[]).await?;
+        insert(&db, contracts).await?;
         assert_entity_statistics_match_recompute(&db).await?;
 
         let rejoined = [
-            contract(1, 2, 150, Some("A"), Some("C")),
+            contract(1, 2, 150, Some("A"), Some("C")).contracting_portal_id(8),
             contract(2, 1, 200, Some("B"), Some("A")),
         ];
-        db.insert_batch(&rejoined, &[], &[]).await?;
+        insert(&db, rejoined).await?;
         assert_entity_statistics_match_recompute(&db).await?;
 
         db.delete_contracts(&[3]).await?;
@@ -604,8 +633,7 @@ mod tests {
         pg_pool: PgPool,
     ) -> sqlx::Result<()> {
         let db = ContractDatabase::new(pg_pool);
-        db.insert_batch(&[contract(1, 1, 100, Some("A"), Some("B"))], &[], &[])
-            .await?;
+        insert(&db, [contract(1, 1, 100, Some("A"), Some("B"))]).await?;
 
         let entity = db.get_entity("A").await?.unwrap();
         let counterparties = &entity.contracting.unwrap().recent_contracts[0]
@@ -629,7 +657,7 @@ mod tests {
             contract(3, 3, 100, Some("A"), Some("C")),
             contract(4, 2, 0, Some("D"), Some("C")),
         ];
-        db.insert_batch(&contracts, &[], &[]).await?;
+        insert(&db, contracts).await?;
 
         let contracting = db.get_entity("A").await?.unwrap().contracting.unwrap();
         let biggest = &contracting.biggest_counterparties;
@@ -652,44 +680,25 @@ mod tests {
     async fn entity_details_come_from_the_most_recent_api_contract(
         pg_pool: PgPool,
     ) -> sqlx::Result<()> {
-        use crate::ContractSource::{BaseApi, BasePortal};
-
         let db = ContractDatabase::new(pg_pool);
 
         let older = contract(1, 1, 0, Some("A"), None);
         let newer = contract(2, 2, 0, Some("A"), None);
-        let newest = contract(3, 3, 0, Some("A"), None);
-        let details = |contract_id, source| EntityDetails {
-            contract_id,
-            entity_id: "A".to_string(),
-            nif: "A".to_string(),
-            source,
-            country: None,
-            region: None,
-            entity_type: None,
-            activity: None,
-            sme: None,
-        };
+        let newest =
+            contract(3, 3, 0, Some("A"), None).contracting_source(ContractSource::BasePortal);
         let source_contract = async || {
             sqlx::query_scalar::<_, i64>("SELECT contract_id FROM entity_details")
                 .fetch_one(&db.pool)
                 .await
         };
 
-        db.insert_batch(
-            &[newer, older.clone()],
-            &[],
-            &[details(2, BaseApi), details(1, BaseApi)],
-        )
-        .await?;
+        insert(&db, [newer, older.clone()]).await?;
         assert_eq!(source_contract().await?, 2);
 
-        db.insert_batch(&[older], &[], &[details(1, BaseApi)])
-            .await?;
+        insert(&db, [older]).await?;
         assert_eq!(source_contract().await?, 2);
 
-        db.insert_batch(&[newest], &[], &[details(3, BasePortal)])
-            .await?;
+        insert(&db, [newest]).await?;
         assert_eq!(source_contract().await?, 2);
 
         Ok(())
