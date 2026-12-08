@@ -87,6 +87,12 @@ CREATE TABLE contract_entities (
     nif TEXT,
     description TEXT NOT NULL,
     portal_id BIGINT,
+    source contract_source NOT NULL,
+    country TEXT,
+    region TEXT,
+    entity_type TEXT,
+    activity TEXT,
+    sme BOOLEAN,
     -- Copied from contracts
     publication_date DATE NOT NULL,
     price BIGINT NOT NULL, -- Currency in cents
@@ -96,6 +102,8 @@ CREATE TABLE contract_entities (
 CREATE INDEX idx_contract_entities_contract ON contract_entities(contract_id);
 CREATE INDEX idx_contract_entities_biggest ON contract_entities (entity_id, role, price DESC);
 CREATE INDEX idx_contract_entities_recent ON contract_entities (entity_id, role, publication_date DESC);
+CREATE INDEX idx_contract_entities_details
+    ON contract_entities (entity_id, (source = 'base_api') DESC, publication_date DESC, contract_id DESC);
 
 CREATE TABLE entity_daily (
     entity_id TEXT NOT NULL,
@@ -157,7 +165,7 @@ DECLARE
 BEGIN
     IF TG_OP = 'TRUNCATE' THEN
         TRUNCATE entity_daily, entity_contract_types, entity_procedure_types, entity_names, entity_portal_ids,
-            entity_counterparties;
+            entity_counterparties, entity_details;
         RETURN NULL;
     END IF;
 
@@ -210,6 +218,18 @@ BEGIN
     ON CONFLICT (entity_id, role, counterparty_id)
     DO UPDATE SET count = t.count + excluded.count, amount = t.amount + excluded.amount;
 
+    DELETE FROM entity_details WHERE entity_id = ANY(ARRAY(SELECT entity_id FROM changed));
+
+    INSERT INTO entity_details (entity_id, contract_id, nif, country, region, entity_type, activity, sme)
+    SELECT best.*
+    FROM (SELECT DISTINCT entity_id FROM changed) AS c, LATERAL (
+        SELECT entity_id, contract_id, nif, country, region, entity_type, activity, sme
+        FROM contract_entities e
+        WHERE e.entity_id = c.entity_id
+        ORDER BY source = 'base_api' DESC, publication_date DESC, contract_id DESC
+        LIMIT 1
+    ) AS best;
+
     IF TG_OP = 'DELETE' THEN
         DELETE FROM entity_daily t USING changed c
         WHERE t.count = 0
@@ -254,9 +274,7 @@ FOR EACH STATEMENT EXECUTE FUNCTION update_entity_statistics();
 CREATE TABLE entity_details (
     entity_id TEXT PRIMARY KEY,
     contract_id BIGINT NOT NULL,
-    publication_date DATE NOT NULL,
     nif TEXT,
-    source contract_source NOT NULL, -- Used to check if the details should be replaced after a new contract appears (API takes priority over Portal since its more rich)
     country TEXT,
     region TEXT,
     entity_type TEXT,
