@@ -113,6 +113,7 @@ CREATE TABLE entity_daily (
     amount BIGINT NOT NULL, -- Currency in cents
     PRIMARY KEY (entity_id, role, publication_date) INCLUDE (count, amount)
 );
+CREATE INDEX idx_entity_daily_zero ON entity_daily (entity_id) WHERE count = 0;
 
 CREATE TABLE entity_contract_types (
     entity_id TEXT NOT NULL,
@@ -122,6 +123,7 @@ CREATE TABLE entity_contract_types (
     amount BIGINT NOT NULL, -- Currency in cents
     PRIMARY KEY (entity_id, role, contract_type)
 );
+CREATE INDEX idx_entity_contract_types_zero ON entity_contract_types (entity_id) WHERE count = 0;
 
 CREATE TABLE entity_procedure_types (
     entity_id TEXT NOT NULL,
@@ -131,6 +133,7 @@ CREATE TABLE entity_procedure_types (
     amount BIGINT NOT NULL, -- Currency in cents
     UNIQUE NULLS NOT DISTINCT (entity_id, role, procedure_type)
 );
+CREATE INDEX idx_entity_procedure_types_zero ON entity_procedure_types (entity_id) WHERE count = 0;
 
 CREATE TABLE entity_names (
     entity_id TEXT NOT NULL,
@@ -138,6 +141,7 @@ CREATE TABLE entity_names (
     count BIGINT NOT NULL,
     PRIMARY KEY (entity_id, description)
 );
+CREATE INDEX idx_entity_names_zero ON entity_names (entity_id) WHERE count = 0;
 
 CREATE TABLE entity_portal_ids (
     entity_id TEXT NOT NULL,
@@ -145,6 +149,7 @@ CREATE TABLE entity_portal_ids (
     count BIGINT NOT NULL,
     PRIMARY KEY (entity_id, portal_id)
 );
+CREATE INDEX idx_entity_portal_ids_zero ON entity_portal_ids (entity_id) WHERE count = 0;
 
 CREATE TABLE entity_counterparties (
     entity_id TEXT NOT NULL,
@@ -154,6 +159,7 @@ CREATE TABLE entity_counterparties (
     amount BIGINT NOT NULL, -- Currency in cents
     PRIMARY KEY (entity_id, role, counterparty_id)
 );
+CREATE INDEX idx_entity_counterparties_zero ON entity_counterparties (entity_id) WHERE count = 0;
 CREATE INDEX idx_entity_counterparties_biggest
     ON entity_counterparties (entity_id, role, amount DESC, counterparty_id) INCLUDE (count);
 CREATE INDEX idx_entity_counterparties_frequent
@@ -231,31 +237,12 @@ BEGIN
     ) AS best;
 
     IF TG_OP = 'DELETE' THEN
-        DELETE FROM entity_daily t USING changed c
-        WHERE t.count = 0
-            AND (t.entity_id, t.role, t.publication_date) = (c.entity_id, c.role, c.publication_date);
-
-        DELETE FROM entity_contract_types t USING changed c, unnest(c.contract_types) AS ct (contract_type)
-        WHERE t.count = 0
-            AND (t.entity_id, t.role, t.contract_type) = (c.entity_id, c.role, ct.contract_type);
-
-        DELETE FROM entity_procedure_types t USING changed c
-        WHERE t.count = 0
-            AND (t.entity_id, t.role) = (c.entity_id, c.role)
-            AND t.procedure_type IS NOT DISTINCT FROM c.procedure_type;
-
-        DELETE FROM entity_names t USING changed c
-        WHERE t.count = 0
-            AND (t.entity_id, t.description) = (c.entity_id, c.description);
-
-        DELETE FROM entity_portal_ids t USING changed c
-        WHERE t.count = 0
-            AND (t.entity_id, t.portal_id) = (c.entity_id, c.portal_id);
-
-        DELETE FROM entity_counterparties t USING changed a
-        JOIN changed b ON b.contract_id = a.contract_id AND b.role <> a.role
-        WHERE t.count = 0
-            AND (t.entity_id, t.role, t.counterparty_id) = (a.entity_id, a.role, b.entity_id);
+        DELETE FROM entity_daily WHERE count = 0;
+        DELETE FROM entity_contract_types WHERE count = 0;
+        DELETE FROM entity_procedure_types WHERE count = 0;
+        DELETE FROM entity_names WHERE count = 0;
+        DELETE FROM entity_portal_ids WHERE count = 0;
+        DELETE FROM entity_counterparties WHERE count = 0;
     END IF;
 
     RETURN NULL;
