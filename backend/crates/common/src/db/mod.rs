@@ -3,11 +3,11 @@ use jiff_sqlx::{Date, ToSqlx};
 use sqlx::{PgConnection, PgPool, types::Json};
 
 use crate::{
-    Contract, ContractType, CpvCode, Currency, Document, Entity, EntityDetails, EntityPortalId,
-    ProcedureType, location::ExecutionPlace,
+    Contract, ContractEntity, ContractType, CpvCode, Currency, Document, Entity, ProcedureType,
+    location::ExecutionPlace,
 };
 
-use entity::{insert_contract_entities_batch, insert_entity_details_batch, insert_portal_id};
+use entity::{insert_contract_entities_batch, insert_entity_details_batch};
 
 pub mod entity;
 pub mod statistics;
@@ -273,8 +273,7 @@ impl ContractDatabase {
     pub async fn insert_batch(
         &self,
         contracts: &[Contract],
-        portal_ids: &[EntityPortalId],
-        entity_details: &[EntityDetails],
+        entities: &[ContractEntity],
     ) -> Result<(), sqlx::Error> {
         let mut tx = self.pool.begin().await?;
 
@@ -288,12 +287,8 @@ impl ContractDatabase {
         }
 
         // One batch so the entity statistics trigger runs only once
-        insert_contract_entities_batch(&mut tx, contracts).await?;
-        insert_entity_details_batch(&mut tx, entity_details).await?;
-
-        for portal_id in portal_ids {
-            insert_portal_id(&mut tx, portal_id).await?;
-        }
+        insert_contract_entities_batch(&mut tx, entities).await?;
+        insert_entity_details_batch(&mut tx, entities).await?;
 
         tx.commit().await
     }
@@ -422,8 +417,9 @@ mod tests {
     use sqlx::PgPool;
 
     use crate::{
-        Contract, ContractType, CpvCode, Currency, Document, Entity, EntityPortalId, ProcedureType,
-        db::ContractDatabase,
+        Contract, ContractEntity, ContractSource, ContractType, CpvCode, Currency, Document,
+        Entity, ProcedureType,
+        db::{ContractDatabase, ContractRole},
         location::{Country, ExecutionPlace, Municipality},
     };
 
@@ -495,23 +491,29 @@ mod tests {
 
         assert_eq!(None, db.get_contract(contract.id).await?);
 
-        let portal_id = EntityPortalId {
+        let entity = |role, entity: &Entity| ContractEntity {
             contract_id: contract.id,
-            entity_id: "123456789".to_string(),
-            portal_id: 7,
+            role,
+            entity: entity.clone(),
+            portal_id: None,
+            source: ContractSource::BasePortal,
+            country: None,
+            region: None,
+            entity_type: None,
+            activity: None,
+            sme: None,
         };
-        db.insert_batch(std::slice::from_ref(&contract), &[portal_id], &[])
+        let entities = [
+            entity(ContractRole::Contracting, &contract.contracting[0]),
+            entity(ContractRole::Contracted, &contract.contracted[0]),
+        ];
+        db.insert_batch(std::slice::from_ref(&contract), &entities)
             .await?;
 
         let mut expected = contract.clone();
         expected.contestants[1].id = None;
         let contract_from_db = db.get_contract(contract.id).await?;
         assert_eq!(Some(expected), contract_from_db);
-
-        let portal_ids: i64 = sqlx::query_scalar("SELECT count(*) FROM entity_portal_ids")
-            .fetch_one(&db.pool)
-            .await?;
-        assert_eq!(portal_ids, 1);
 
         db.delete_all_contracts().await?;
 

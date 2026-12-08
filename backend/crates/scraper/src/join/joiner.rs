@@ -1,15 +1,16 @@
 use anyhow::Context;
 use common::{
-    Contract, ContractSource, ContractType, Currency, Document, Entity, EntityDetails,
-    EntityPortalId, ProcedureType,
+    Contract, ContractEntity, ContractSource, ContractType, Currency, Document, Entity,
+    ProcedureType,
     cpv::CpvCode,
+    db::ContractRole,
     location::{Country, ExecutionPlace, Municipality, Region},
 };
 use itertools::Itertools;
 use jiff::civil::Date;
 
 use crate::sources::{
-    base_api::{BaseApiContract, BaseApiCpv, BaseApiEntity, BaseApiInvitee},
+    base_api::{BaseApiContract, BaseApiCpv, BaseApiInvitee},
     base_portal::{BasePortalContract, BasePortalDocument, BasePortalEntity},
     text::Text,
 };
@@ -24,8 +25,7 @@ const EXECUTION_PLACE_PLACEHOLDERS: [&str; 3] = [
 
 pub struct JoinedContract {
     pub contract: Contract,
-    pub portal_ids: Vec<EntityPortalId>,
-    pub entity_details: Vec<EntityDetails>,
+    pub entities: Vec<ContractEntity>,
 }
 
 pub fn join_contract(sources: Sources) -> anyhow::Result<JoinedContract> {
@@ -34,6 +34,9 @@ pub fn join_contract(sources: Sources) -> anyhow::Result<JoinedContract> {
         let fields = api.unknown.keys().collect_vec();
         log::warn!("BASE API contract {id} has unknown fields: {fields:?}");
     }
+
+    let contracting = join_entities(&sources, ContractRole::Contracting)?;
+    let contracted = join_entities(&sources, ContractRole::Contracted)?;
 
     let contract = Contract {
         id: sources.api_first(|c| c.id, |c| c.id),
@@ -61,14 +64,8 @@ pub fn join_contract(sources: Sources) -> anyhow::Result<JoinedContract> {
             |c| c.description.non_empty(),
             |c| c.description.as_deref().map(String::from),
         ),
-        contracting: sources.portal_first(
-            |c| portal_entities(c.contracting.as_deref().unwrap_or_default()),
-            |c| api_entities(&c.contracting),
-        ),
-        contracted: sources.portal_first(
-            |c| portal_entities(c.contracted.as_deref().unwrap_or_default()),
-            |c| api_entities(&c.contracted),
-        ),
+        contracting: contracting.iter().map(|e| e.entity.clone()).collect(),
+        contracted: contracted.iter().map(|e| e.entity.clone()).collect(),
         cpvs: sources.try_api_first(|c| api_cpvs(&c.cpvs), |c| parse_portal_cpvs(&c.cpvs))?,
         regime: sources.api_first_option(
             |c| c.regime.non_empty(),
@@ -186,9 +183,7 @@ pub fn join_contract(sources: Sources) -> anyhow::Result<JoinedContract> {
 
     Ok(JoinedContract {
         contract,
-        portal_ids: sources.portal_or_default(portal_ids),
-        entity_details: sources
-            .try_api_first(api_entity_details, |c| Ok(portal_entity_details(c)))?,
+        entities: [contracting, contracted].concat(),
     })
 }
 
@@ -465,15 +460,85 @@ fn find_execution_place(parts: &[&str]) -> Option<ExecutionPlace> {
     }
 }
 
-fn api_entities(entities: &Option<Vec<BaseApiEntity>>) -> Vec<Entity> {
+fn join_entities(sources: &Sources, role: ContractRole) -> anyhow::Result<Vec<ContractEntity>> {
+    Ok(match *sources {
+        Sources::Api(api) => api_contract_entities(api, role)?,
+        Sources::Portal(portal) => portal_contract_entities(portal, role),
+        Sources::Both(api, portal) => {
+            let api = api_contract_entities(api, role)?;
+            portal_contract_entities(portal, role)
+                .into_iter()
+                .map(|portal| join_entity(portal, &api))
+                .collect()
+        }
+    })
+}
+
+fn join_entity(portal: ContractEntity, api: &[ContractEntity]) -> ContractEntity {
+    let Some(api) = api.iter().find(|api| api.entity.id == portal.entity.id) else {
+        return portal;
+    };
+
+    ContractEntity {
+        entity: portal.entity,
+        portal_id: portal.portal_id,
+        ..api.clone()
+    }
+}
+
+fn api_contract_entities(
+    contract: &BaseApiContract,
+    role: ContractRole,
+) -> anyhow::Result<Vec<ContractEntity>> {
+    let entities = match role {
+        ContractRole::Contracting => &contract.contracting,
+        ContractRole::Contracted => &contract.contracted,
+    };
     entities
         .iter()
         .flatten()
         .map(|entity| {
-            api_entity(
-                &entity.nif,
-                entity.description.as_deref().unwrap_or_default(),
-            )
+            Ok(ContractEntity {
+                contract_id: contract.id,
+                role,
+                entity: api_entity(
+                    &entity.nif,
+                    entity.description.as_deref().unwrap_or_default(),
+                ),
+                portal_id: None,
+                source: ContractSource::BaseApi,
+                country: parse_api_country(&entity.country_code)?,
+                region: entity.nuts_description.as_ref().and_then(Text::non_empty),
+                entity_type: entity.entity_type.as_ref().and_then(Text::non_empty),
+                activity: entity.activity.as_ref().and_then(Text::non_empty),
+                sme: Some(entity.sme.as_deref() == Some("Sim")),
+            })
+        })
+        .collect()
+}
+
+fn portal_contract_entities(
+    contract: &BasePortalContract,
+    role: ContractRole,
+) -> Vec<ContractEntity> {
+    let entities = match role {
+        ContractRole::Contracting => &contract.contracting,
+        ContractRole::Contracted => &contract.contracted,
+    };
+    entities
+        .iter()
+        .flatten()
+        .map(|entity| ContractEntity {
+            contract_id: contract.id,
+            role,
+            entity: portal_entity(entity),
+            portal_id: Some(entity.id),
+            source: ContractSource::BasePortal,
+            country: None,
+            region: None,
+            entity_type: None,
+            activity: None,
+            sme: None,
         })
         .collect()
 }
@@ -547,59 +612,15 @@ fn api_entity(nif: &str, description: &str) -> Entity {
 }
 
 fn portal_entities(entities: &[BasePortalEntity]) -> Vec<Entity> {
-    entities
-        .iter()
-        .map(|entity| Entity {
-            id: Some(portal_entity_id(&entity.nif, entity.id)),
-            nif: clean_nif(&entity.nif),
-            description: entity.description.to_string(),
-        })
-        .collect()
+    entities.iter().map(portal_entity).collect()
 }
 
-fn portal_ids(contract: &BasePortalContract) -> Vec<EntityPortalId> {
-    contract
-        .contracting
-        .iter()
-        .chain(&contract.contracted)
-        .flatten()
-        .map(|entity| EntityPortalId {
-            contract_id: contract.id,
-            entity_id: portal_entity_id(&entity.nif, entity.id),
-            portal_id: entity.id,
-        })
-        .collect()
-}
-
-fn api_entity_details(contract: &BaseApiContract) -> anyhow::Result<Vec<EntityDetails>> {
-    contract
-        .contracting
-        .iter()
-        .chain(&contract.contracted)
-        .flatten()
-        .filter_map(|entity| parse_api_entity_details(contract.id, entity).transpose())
-        .collect()
-}
-
-fn parse_api_entity_details(
-    contract_id: u64,
-    entity: &BaseApiEntity,
-) -> anyhow::Result<Option<EntityDetails>> {
-    let Some(nif) = nif_entity_id(&entity.nif) else {
-        return Ok(None);
-    };
-
-    Ok(Some(EntityDetails {
-        contract_id,
-        entity_id: nif.clone(),
-        nif,
-        source: ContractSource::BaseApi,
-        country: parse_api_country(&entity.country_code)?,
-        region: entity.nuts_description.as_ref().and_then(Text::non_empty),
-        entity_type: entity.entity_type.as_ref().and_then(Text::non_empty),
-        activity: entity.activity.as_ref().and_then(Text::non_empty),
-        sme: Some(entity.sme.as_deref() == Some("Sim")),
-    }))
+fn portal_entity(entity: &BasePortalEntity) -> Entity {
+    Entity {
+        id: Some(portal_entity_id(&entity.nif, entity.id)),
+        nif: clean_nif(&entity.nif),
+        description: entity.description.to_string(),
+    }
 }
 
 fn parse_api_country(code: &Option<Text>) -> anyhow::Result<Option<Country>> {
@@ -609,29 +630,6 @@ fn parse_api_country(code: &Option<Text>) -> anyhow::Result<Option<Country>> {
     let country =
         Country::from_iso3(&code).with_context(|| format!("Unknown country code: {code}"))?;
     Ok(Some(country))
-}
-
-fn portal_entity_details(contract: &BasePortalContract) -> Vec<EntityDetails> {
-    contract
-        .contracting
-        .iter()
-        .chain(&contract.contracted)
-        .flatten()
-        .filter_map(|entity| {
-            let nif = nif_entity_id(&entity.nif)?;
-            Some(EntityDetails {
-                contract_id: contract.id,
-                entity_id: nif.clone(),
-                nif,
-                source: ContractSource::BasePortal,
-                country: None,
-                region: None,
-                entity_type: None,
-                activity: None,
-                sme: None,
-            })
-        })
-        .collect()
 }
 
 fn clean_nif(nif: &str) -> Option<String> {
