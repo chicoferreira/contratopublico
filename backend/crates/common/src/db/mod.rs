@@ -7,7 +7,7 @@ use crate::{
     location::ExecutionPlace,
 };
 
-use entity::{insert_contract_entities_batch, insert_entity_details_batch};
+use entity::insert_contract_entities_batch;
 
 pub mod entity;
 pub mod statistics;
@@ -288,7 +288,6 @@ impl ContractDatabase {
 
         // One batch so the entity statistics trigger runs only once
         insert_contract_entities_batch(&mut tx, entities).await?;
-        insert_entity_details_batch(&mut tx, entities).await?;
 
         tx.commit().await
     }
