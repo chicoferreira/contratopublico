@@ -103,6 +103,8 @@ REFERENCING OLD TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION enqueue_joi
 
 If a contract changes again while it's being joined, its version goes up, so it stays in the queue and is joined again on the next run.
 
+The join also groups the entities and computes their statistics for the `/entity/<id>` pages, see [Entities](ENTITIES.md).
+
 ### Serving
 
 The API reads contracts from the `contracts` table, searches them through Meilisearch, and returns them to the frontend.
