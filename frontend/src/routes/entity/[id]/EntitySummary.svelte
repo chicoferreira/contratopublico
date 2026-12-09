@@ -1,6 +1,6 @@
 <script lang="ts">
   import StatCard from "$lib/components/StatCard.svelte";
-  import type { EntityContract, EntityStatistic } from "$lib/types/api";
+  import type { EntityContract, EntityCounterpartyTotal, EntityStatistic } from "$lib/types/api";
   import { formatDecimal, formatMoneyRounded, formatNumber, formatPercentage } from "$lib/utils";
   import { BadgeEuro, BuildingComplex, FileText, Trophy } from "@lucide/svelte";
 
@@ -8,19 +8,19 @@
     total,
     role,
     biggestContract,
-    counterpartyCount,
+    counterpartyTotal,
   }: {
     total: EntityStatistic;
     role: "contracting" | "contracted";
     biggestContract: EntityContract;
-    counterpartyCount: number;
+    counterpartyTotal: EntityCounterpartyTotal;
   } = $props();
 
   const counterpartyTitle = $derived(
     role === "contracting" ? "Entidades contratadas" : "Entidades contratantes",
   );
   const averageAmount = $derived(total.amount / total.count);
-  const averageCount = $derived(total.count / counterpartyCount);
+  const average = $derived(counterpartyTotal.count / counterpartyTotal.entities);
   const biggestAmount = $derived(biggestContract.initialContractualPrice);
   const biggestShare = $derived(biggestAmount / total.amount);
 </script>
@@ -39,11 +39,11 @@
   <StatCard
     icon={BuildingComplex}
     title={counterpartyTitle}
-    value={formatNumber(counterpartyCount)}
-    detail="Média de {formatDecimal(averageCount)} contratos por entidade" />
+    value={formatNumber(counterpartyTotal.entities)}
+    detail={average ? `Média de ${formatDecimal(average)} contratos por entidade` : undefined} />
   <StatCard
     icon={Trophy}
     title="Maior contrato"
     value={formatMoneyRounded(biggestAmount)}
-    detail="{formatPercentage(biggestShare)} do valor total" />
+    detail={total.amount ? `${formatPercentage(biggestShare)} do valor total` : undefined} />
 </div>
