@@ -222,9 +222,13 @@ export interface EntityRoleStatistics {
   procedureTypes: (EntityStatistic & { type: ProcedureType | null })[];
   biggestContracts: EntityContract[];
   recentContracts: EntityContract[];
-  counterpartyCount: number;
+  counterpartyTotal: EntityCounterpartyTotal;
   biggestCounterparties: EntityCounterpartyStatistic[];
   frequentCounterparties: EntityCounterpartyStatistic[];
+}
+
+export interface EntityCounterpartyTotal extends EntityStatistic {
+  entities: number;
 }
 
 export interface EntityCounterpartyStatistic extends EntityStatistic {

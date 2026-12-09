@@ -51,7 +51,7 @@
         {total}
         {role}
         biggestContract={stats.biggestContracts[0]}
-        counterpartyCount={stats.counterpartyCount} />
+        counterpartyTotal={stats.counterpartyTotal} />
       {#key role}
         <EntityHistoryChart daily={stats.daily} />
         <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
@@ -61,7 +61,7 @@
         <EntityCounterparties
           biggestCounterparties={stats.biggestCounterparties}
           frequentCounterparties={stats.frequentCounterparties}
-          counterpartyCount={stats.counterpartyCount}
+          counterpartyTotal={stats.counterpartyTotal}
           {total}
           {role}
           nif={entity.nif} />

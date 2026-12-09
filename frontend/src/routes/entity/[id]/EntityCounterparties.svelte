@@ -4,6 +4,7 @@
   import NifPopover from "$lib/components/NifPopover.svelte";
   import type {
     EntityCounterpartyStatistic,
+    EntityCounterpartyTotal,
     EntityRoleStatistics,
     EntityStatistic,
   } from "$lib/types/api";
@@ -17,14 +18,14 @@
   const {
     biggestCounterparties,
     frequentCounterparties,
-    counterpartyCount,
+    counterpartyTotal,
     total,
     role,
     nif,
   }: {
     biggestCounterparties: EntityRoleStatistics["biggestCounterparties"];
     frequentCounterparties: EntityRoleStatistics["frequentCounterparties"];
-    counterpartyCount: number;
+    counterpartyTotal: EntityCounterpartyTotal;
     total: EntityStatistic;
     role: "contracting" | "contracted";
     nif: string | null;
@@ -40,9 +41,9 @@
   );
   const otherRole = $derived(role === "contracting" ? "contracted" : "contracting");
   const rows = $derived(metric === "amount" ? biggestCounterparties : frequentCounterparties);
-  const restCount = $derived(counterpartyCount - rows.length);
+  const restCount = $derived(counterpartyTotal.entities - rows.length);
   const restValue = $derived(
-    Math.max(total[metric] - rows.reduce((sum, row) => sum + row[metric], 0), 0),
+    counterpartyTotal[metric] - rows.reduce((sum, row) => sum + row[metric], 0),
   );
 
   const share = (value: number) => formatPercentage(total[metric] ? value / total[metric] : 0);

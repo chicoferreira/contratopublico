@@ -43,7 +43,7 @@ pub struct EntityRoleStatistics {
     pub procedure_types: Vec<EntityTypeStatistic<Option<ProcedureType>>>,
     pub biggest_contracts: Vec<EntityContract>,
     pub recent_contracts: Vec<EntityContract>,
-    pub counterparty_count: i64,
+    pub counterparty_total: EntityCounterpartyTotal,
     pub biggest_counterparties: Vec<EntityCounterpartyStatistic>,
     pub frequent_counterparties: Vec<EntityCounterpartyStatistic>,
 }
@@ -72,6 +72,18 @@ pub struct EntityCounterpartyStatistic {
     pub nif: Option<String>,
     pub name: String,
     pub count: i64,
+    pub amount: i64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct EntityCounterpartyTotal {
+    /// Number of distinct entities that this entity has been in a contract with.
+    pub entities: i64,
+    /// Number of contracts with those entities.
+    /// A contract with two counterparties counts once for each.
+    pub count: i64,
+    /// Total value of those contracts, in cents.
+    /// A contract with two counterparties counts once for each.
     pub amount: i64,
 }
 
@@ -241,9 +253,13 @@ impl ContractDatabase {
         )
         .fetch_all(&self.pool);
 
-        let counterparty_count_fut = sqlx::query_scalar!(
+        let counterparty_total_fut = sqlx::query_as!(
+            EntityCounterpartyTotal,
             r#"
-            SELECT count(*) AS "count!"
+            SELECT
+                count(*) AS "entities!",
+                coalesce(sum(count), 0)::bigint AS "count!",
+                coalesce(sum(amount), 0)::bigint AS "amount!"
             FROM entity_counterparties
             WHERE entity_id = $1 AND role = $2
             "#,
@@ -314,7 +330,7 @@ impl ContractDatabase {
             procedure_types,
             biggest_contracts,
             recent_contracts,
-            counterparty_count,
+            counterparty_total,
             biggest_counterparties,
             frequent_counterparties,
         ) = tokio::try_join!(
@@ -323,7 +339,7 @@ impl ContractDatabase {
             procedure_types_fut,
             biggest_contracts_fut,
             recent_contracts_fut,
-            counterparty_count_fut,
+            counterparty_total_fut,
             biggest_counterparties_fut,
             frequent_counterparties_fut
         )?;
@@ -334,7 +350,7 @@ impl ContractDatabase {
             procedure_types,
             biggest_contracts,
             recent_contracts,
-            counterparty_count,
+            counterparty_total,
             biggest_counterparties,
             frequent_counterparties,
         }))
@@ -630,7 +646,7 @@ mod tests {
         let biggest = &contracting.biggest_counterparties;
         let frequent = &contracting.frequent_counterparties;
 
-        assert_eq!(contracting.counterparty_count, 2);
+        assert_eq!(contracting.counterparty_total.entities, 2);
 
         assert_eq!((biggest[0].id.as_str(), biggest[0].amount), ("B", 500));
         assert_eq!((biggest[1].id.as_str(), biggest[1].amount), ("C", 200));
@@ -639,6 +655,26 @@ mod tests {
         assert_eq!((frequent[1].id.as_str(), frequent[1].count), ("B", 1));
 
         assert_eq!(frequent[0].name, "C SA");
+
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn entity_counterparty_total_counts_each_counterparty(
+        pg_pool: PgPool,
+    ) -> sqlx::Result<()> {
+        let db = ContractDatabase::new(pg_pool);
+        let contracts = [
+            contract(1, 1, 500, contracting("A"), contracted("B")).with(contracted("C")),
+            contract(2, 2, 100, contracting("A"), contracted("C")),
+            contract(3, 3, 50, contracting("A"), contracted(None)),
+        ];
+        insert(&db, contracts).await?;
+
+        let contracting = db.get_entity("A").await?.unwrap().contracting.unwrap();
+        let total = &contracting.counterparty_total;
+
+        assert_eq!((total.entities, total.count, total.amount), (2, 3, 1100));
 
         Ok(())
     }
