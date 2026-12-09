@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use anyhow::Context;
 use common::{
     Contract, ContractEntity, ContractSource, ContractType, Currency, Document, Entity,
@@ -461,7 +463,7 @@ fn find_execution_place(parts: &[&str]) -> Option<ExecutionPlace> {
 }
 
 fn join_entities(sources: &Sources, role: ContractRole) -> anyhow::Result<Vec<ContractEntity>> {
-    Ok(match *sources {
+    let entities = match *sources {
         Sources::Api(api) => api_contract_entities(api, role)?,
         Sources::Portal(portal) => portal_contract_entities(portal, role),
         Sources::Both(api, portal) => {
@@ -471,7 +473,21 @@ fn join_entities(sources: &Sources, role: ContractRole) -> anyhow::Result<Vec<Co
                 .map(|portal| join_entity(portal, &api))
                 .collect()
         }
-    })
+    };
+    Ok(unique_entities(entities))
+}
+
+// The data is messy enough that the same NIF can show up twice on one contract for different
+// entries (contract 4801091 has two different entries with NIF 980560241) and this would break stuff.
+fn unique_entities(entities: Vec<ContractEntity>) -> Vec<ContractEntity> {
+    let mut seen = HashSet::new();
+    entities
+        .into_iter()
+        .filter(|entity| match &entity.entity.id {
+            Some(id) => seen.insert(id.clone()),
+            None => true,
+        })
+        .collect()
 }
 
 fn join_entity(portal: ContractEntity, api: &[ContractEntity]) -> ContractEntity {
@@ -835,6 +851,28 @@ mod tests {
         assert_eq!(portal_entity_id("PT500074372", 11076), "500074372");
         assert_eq!(portal_entity_id("-", 3034527), "p-3034527");
         assert_eq!(api_entity("-", "").id, None);
+    }
+
+    #[test]
+    fn keeps_one_entity_per_id() {
+        let entity = |nif| ContractEntity {
+            contract_id: 1,
+            role: ContractRole::Contracted,
+            entity: api_entity(nif, ""),
+            portal_id: None,
+            source: ContractSource::BaseApi,
+            country: None,
+            region: None,
+            entity_type: None,
+            activity: None,
+            sme: None,
+        };
+        let entities = unique_entities(vec![entity("1"), entity("1"), entity("-"), entity("-")]);
+        let ids = entities
+            .iter()
+            .map(|e| e.entity.id.as_deref())
+            .collect_vec();
+        assert_eq!(ids, [Some("1"), None, None]);
     }
 
     #[test]
