@@ -734,86 +734,72 @@ mod tests {
     }
 
     #[test]
-    fn parses_diacritics_aliases_and_placeholders() {
-        #[rustfmt::skip]
-        let cases = [
-            ("República Checa", "Chéquia"),
-            ("Centro-Africana (República)", "República Centro-Africana"),
-            ("Antárctica", "Antártida"),
-            ("Egipto", "Egito"),
-            ("Emiratos Árabes Unidos", "Emirados Árabes Unidos"),
-            ("Moldova", "Moldávia"),
-            ("Niger", "Níger"),
-            ("Quirguizistão", "Quirguistão"),
-            ("São Martinho (parte francesa)", "São Martinho"),
-            ("Coreia (República Popular Democrática da)", "Coreia do Norte"),
-            ("Coreia (República da)", "Coreia do Sul"),
-            ("Macedónia (Antiga República Jugoslava da)", "Macedónia do Norte"),
-            ("Rússia (Federação da)", "Rússia"),
-            ("Taiwan (Província da China)", "Taiwan"),
-            ("Bangladexe", "Bangladesh"),
-            ("Burquina Fasso", "Burkina Faso"),
-            ("Salvador", "El Salvador"),
-            ("Ilhas Falkland", "Ilhas Falkland (Malvinas)"),
-            ("Ilhas Feroe", "Ilhas Faroé"),
-            ("Ilhas Virgens", "Ilhas Virgens Americanas"),
-            ("Ilhas Virgens (Estados Unidos)", "Ilhas Virgens Americanas"),
-            ("Koweit", "Kuwait"),
-            ("Mianmar/Birmânia", "Myanmar (Birmânia)"),
-            ("Congo-Kinshasa", "República Democrática do Congo"),
-            ("Congo-Brazzaville", "República do Congo"),
-            ("San Marino", "São Marinho"),
-            ("Seychelles", "Seicheles"),
-            ("Seri Lanca", "Sri Lanka"),
-            ("Território Britânicodo Oceano Índico", "Território Britânico do Oceano Índico"),
-            ("Santa Sé", "Vaticano"),
-            ("Suiça", "Suíça"),
-            ("Timor Leste", "Timor-Leste"),
-            ("Timor 'PORT'", "Timor-Leste"),
-            ("Portugal, Consulados situados no estrangeiro", "Portugal, Consulados no estrangeiro"),
-            ("Portugal, Consulado situados no estrangeiro", "Portugal, Consulados no estrangeiro"),
-            ("Portugal, Aveiro, Oliveira de Azemeis", "Portugal, Aveiro, Oliveira de Azeméis"),
-            ("Portugal, Beja, Almodovar", "Portugal, Beja, Almodôvar"),
-            ("Portugal, Braganca", "Portugal, Bragança"),
-            ("Portugal, Braganca, Alfandega da Fé", "Portugal, Bragança, Alfândega da Fé"),
-            ("Portugal, Braganca, Freixo Espada a Cinta", "Portugal, Bragança, Freixo de Espada à Cinta"),
-            ("Portugal, Faro, Vila Real Sto Antonio", "Portugal, Faro, Vila Real de Santo António"),
-            ("Portugal, Guarda, Fig. Castelo Rodrigo", "Portugal, Guarda, Figueira de Castelo Rodrigo"),
-            ("Portugal, Guarda, Meda", "Portugal, Guarda, Mêda"),
-            ("Portugal, Guarda, Vila Nova de Foz Coa", "Portugal, Guarda, Vila Nova de Foz Côa"),
-            ("Portugal, Leiria, Pedrogão Grande", "Portugal, Leiria, Pedrógão Grande"),
-            ("Portugal, Região Autónoma da Madeira", "Portugal, Madeira"),
-            ("Portugal, Região Autónoma dos Açores", "Portugal, Açores"),
-            ("Portugal, Região Autónoma dos Açores, Angra do Heroismo", "Portugal, Açores, Angra do Heroísmo"),
-            ("Portugal, Santarém, Constancia", "Portugal, Santarém, Constância"),
-            ("Portugal, Santarém, Ferreira do Zezere", "Portugal, Santarém, Ferreira do Zêzere"),
-            ("Portugal, Setúbal, Grandola", "Portugal, Setúbal, Grândola"),
-            ("Portugal, Vila Real, Sta Marta de Penaguião", "Portugal, Vila Real, Santa Marta de Penaguião"),
-            ("Portugal, Porto, Todos", "Portugal, Porto"),
-            ("Portugal, Distrito não determinado, Concelho não determinado", "Portugal"),
-            ("Lisboa, Lisboa, Lisboa", "Portugal, Lisboa, Lisboa"),
-            ("Portugal, Castelo Branco, Oleiros, Freguesia de Amieira", "Portugal, Castelo Branco, Oleiros"),
-            ("Portugal, Castelo Branco, Oleiros, Freguesia de Estreito-Vilar Barroco", "Portugal, Castelo Branco, Oleiros"),
-        ];
-        for (base, expected) in cases {
-            assert_eq!(
-                parse_execution_place(base).unwrap(),
-                parse_execution_place(expected).unwrap(),
-                "{base}"
-            );
+    fn parses_execution_place_variants() {
+        macro_rules! assert_parsing {
+            ($($value:literal => $kind:ident::$variant:ident,)*) => {
+                $(assert_eq!(parse_execution_place($value).unwrap(), ExecutionPlace::$kind($kind::$variant), "{}", $value);)*
+            };
         }
-    }
 
-    #[test]
-    fn deduplicates_places_after_parsing() {
-        let values = vec![
-            "Portugal, Distrito não determinado, Concelho não determinado".to_string(),
-            "Portugal".to_string(),
-        ];
-        assert_eq!(
-            parse_execution_places(values).unwrap(),
-            [ExecutionPlace::Country(Country::Portugal)]
-        );
+        assert_parsing! {
+            "República Checa" => Country::Czechia,
+            "Centro-Africana (República)" => Country::CentralAfricanRepublic,
+            "Antárctica" => Country::Antarctica,
+            "Egipto" => Country::Egypt,
+            "Emiratos Árabes Unidos" => Country::UnitedArabEmirates,
+            "Moldova" => Country::Moldova,
+            "Niger" => Country::Niger,
+            "Quirguizistão" => Country::Kyrgyzstan,
+            "São Martinho (parte francesa)" => Country::SaintMartin,
+            "Coreia (República Popular Democrática da)" => Country::NorthKorea,
+            "Coreia (República da)" => Country::SouthKorea,
+            "Macedónia (Antiga República Jugoslava da)" => Country::NorthMacedonia,
+            "Rússia (Federação da)" => Country::Russia,
+            "Taiwan (Província da China)" => Country::Taiwan,
+            "Bangladexe" => Country::Bangladesh,
+            "Burquina Fasso" => Country::BurkinaFaso,
+            "Salvador" => Country::ElSalvador,
+            "Ilhas Falkland" => Country::FalklandIslands,
+            "Ilhas Feroe" => Country::FaroeIslands,
+            "Ilhas Virgens" => Country::UnitedStatesVirginIslands,
+            "Ilhas Virgens (Estados Unidos)" => Country::UnitedStatesVirginIslands,
+            "Koweit" => Country::Kuwait,
+            "Mianmar/Birmânia" => Country::Myanmar,
+            "Congo-Kinshasa" => Country::DemocraticRepublicOfTheCongo,
+            "Congo-Brazzaville" => Country::RepublicOfTheCongo,
+            "San Marino" => Country::SanMarino,
+            "Seychelles" => Country::Seychelles,
+            "Seri Lanca" => Country::SriLanka,
+            "Território Britânicodo Oceano Índico" => Country::BritishIndianOceanTerritory,
+            "Santa Sé" => Country::VaticanCity,
+            "Suiça" => Country::Switzerland,
+            "Timor Leste" => Country::EastTimor,
+            "Timor 'PORT'" => Country::EastTimor,
+            "Portugal, Consulados situados no estrangeiro" => Region::Consulates,
+            "Portugal, Consulado situados no estrangeiro" => Region::Consulates,
+            "Portugal, Aveiro, Oliveira de Azemeis" => Municipality::OliveiraDeAzemeis,
+            "Portugal, Beja, Almodovar" => Municipality::Almodovar,
+            "Portugal, Braganca" => Region::BragancaDistrict,
+            "Portugal, Braganca, Alfandega da Fé" => Municipality::AlfandegaDaFe,
+            "Portugal, Braganca, Freixo Espada a Cinta" => Municipality::FreixoDeEspadaACinta,
+            "Portugal, Faro, Vila Real Sto Antonio" => Municipality::VilaRealDeSantoAntonio,
+            "Portugal, Guarda, Fig. Castelo Rodrigo" => Municipality::FigueiraDeCasteloRodrigo,
+            "Portugal, Guarda, Meda" => Municipality::Meda,
+            "Portugal, Guarda, Vila Nova de Foz Coa" => Municipality::VilaNovaDeFozCoa,
+            "Portugal, Leiria, Pedrogão Grande" => Municipality::PedrogaoGrande,
+            "Portugal, Região Autónoma da Madeira" => Region::Madeira,
+            "Portugal, Região Autónoma dos Açores" => Region::Azores,
+            "Portugal, Região Autónoma dos Açores, Angra do Heroismo" => Municipality::AngraDoHeroismo,
+            "Portugal, Santarém, Constancia" => Municipality::Constancia,
+            "Portugal, Santarém, Ferreira do Zezere" => Municipality::FerreiraDoZezere,
+            "Portugal, Setúbal, Grandola" => Municipality::Grandola,
+            "Portugal, Vila Real, Sta Marta de Penaguião" => Municipality::SantaMartaDePenaguiao,
+            "Portugal, Porto, Todos" => Region::PortoDistrict,
+            "Portugal, Distrito não determinado, Concelho não determinado" => Country::Portugal,
+            "Lisboa, Lisboa, Lisboa" => Municipality::Lisboa,
+            "Portugal, Castelo Branco, Oleiros, Freguesia de Amieira" => Municipality::Oleiros,
+            "Portugal, Castelo Branco, Oleiros, Freguesia de Estreito-Vilar Barroco" => Municipality::Oleiros,
+        }
     }
 
     #[test]
@@ -828,6 +814,18 @@ mod tests {
         ] {
             assert!(parse_execution_place(value).is_err(), "{value}");
         }
+    }
+
+    #[test]
+    fn deduplicates_places_after_parsing() {
+        let values = vec![
+            "Portugal, Distrito não determinado, Concelho não determinado".to_string(),
+            "Portugal".to_string(),
+        ];
+        assert_eq!(
+            parse_execution_places(values).unwrap(),
+            [ExecutionPlace::Country(Country::Portugal)]
+        );
     }
 
     #[test]
