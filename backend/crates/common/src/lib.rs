@@ -11,7 +11,7 @@ pub mod db;
 pub mod location;
 pub mod searchdb;
 
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Deserialize)]
 pub struct Contract {
     pub id: u64,
     pub procedure_type: Option<ProcedureType>,
@@ -51,7 +51,7 @@ pub struct Contract {
 
 #[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, sqlx::Type)]
 #[serde(rename_all = "camelCase")]
-#[sqlx(type_name = "contract_type", rename_all = "snake_case")]
+#[sqlx(type_name = "contract_type", rename_all = "camelCase")]
 pub enum ContractType {
     GoodsAcquisition,
     ServicesAcquisition,
@@ -80,7 +80,7 @@ impl ContractType {
 
 #[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Type)]
 #[serde(rename_all = "camelCase")]
-#[sqlx(type_name = "procedure_type", rename_all = "snake_case")]
+#[sqlx(type_name = "procedure_type", rename_all = "camelCase")]
 pub enum ProcedureType {
     DirectAward,
     DirectAwardRuralFires,
@@ -96,9 +96,7 @@ pub enum ProcedureType {
     NegotiatedProcedure,
     CompetitiveDialogue,
     InnovationPartnership,
-    #[sqlx(rename = "framework_agreement_art_258")]
     FrameworkAgreementArt258,
-    #[sqlx(rename = "framework_agreement_art_259")]
     FrameworkAgreementArt259,
     GoodsProvision,
     SocialAndOtherSpecificServices,

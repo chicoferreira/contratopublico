@@ -7,7 +7,7 @@ use crate::{
     db::{ContractDatabase, ContractRole},
 };
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Entity {
     pub name: String,
@@ -23,19 +23,19 @@ pub struct Entity {
     pub contracted: Option<EntityRoleStatistics>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct EntityFoundName {
     pub name: String,
     pub count: i64,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct EntityFoundPortalId {
     pub id: i64,
     pub count: i64,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EntityRoleStatistics {
     pub daily: Vec<EntityDailyStatistic>,
@@ -48,7 +48,7 @@ pub struct EntityRoleStatistics {
     pub frequent_counterparties: Vec<EntityCounterpartyStatistic>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EntityContract {
     pub id: i64,
@@ -57,7 +57,7 @@ pub struct EntityContract {
     pub publication_date: Date,
     pub procedure_type: Option<ProcedureType>,
     pub contract_types: Vec<ContractType>,
-    pub counterparties: Json<Vec<EntityCounterparty>>,
+    pub counterparties: Vec<EntityCounterparty>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -66,7 +66,7 @@ pub struct EntityCounterparty {
     pub name: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct EntityCounterpartyStatistic {
     pub id: String,
     pub nif: Option<String>,
@@ -75,7 +75,7 @@ pub struct EntityCounterpartyStatistic {
     pub amount: i64,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct EntityCounterpartyTotal {
     /// Number of distinct entities that this entity has been in a contract with.
     pub entities: i64,
@@ -87,14 +87,14 @@ pub struct EntityCounterpartyTotal {
     pub amount: i64,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct EntityDailyStatistic {
     pub date: Date,
     pub count: i64,
     pub amount: i64,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct EntityTypeStatistic<T> {
     pub r#type: T,
     pub count: i64,
@@ -103,257 +103,11 @@ pub struct EntityTypeStatistic<T> {
 
 impl ContractDatabase {
     pub async fn get_entity(&self, id: &str) -> sqlx::Result<Option<Entity>> {
-        let details_fut = sqlx::query!(
-            "SELECT nif, country, region, entity_type, activity, sme FROM entity_details WHERE entity_id = $1",
-            id
-        )
-        .fetch_optional(&self.pool);
+        let entity = sqlx::query_file_scalar!("queries/get_entity.sql", id)
+            .fetch_optional(&self.pool)
+            .await?;
 
-        let names_fut = sqlx::query_as!(
-            EntityFoundName,
-            r#"
-            SELECT description AS name, count
-            FROM entity_names
-            WHERE entity_id = $1
-            ORDER BY count DESC, description
-            "#,
-            id
-        )
-        .fetch_all(&self.pool);
-
-        let portal_ids_fut = sqlx::query_as!(
-            EntityFoundPortalId,
-            r#"
-            SELECT portal_id AS id, count
-            FROM entity_portal_ids
-            WHERE entity_id = $1
-            ORDER BY count DESC, portal_id
-            "#,
-            id
-        )
-        .fetch_all(&self.pool);
-
-        let (details, found_names, found_portal_ids, contracting, contracted) = tokio::try_join!(
-            details_fut,
-            names_fut,
-            portal_ids_fut,
-            self.role_statistics(id, ContractRole::Contracting),
-            self.role_statistics(id, ContractRole::Contracted)
-        )?;
-
-        // This list is ordered, so the first one is the most common name.
-        let Some(name) = found_names.first().map(|n| n.name.clone()) else {
-            return Ok(None);
-        };
-
-        Ok(Some(Entity {
-            name,
-            nif: details.as_ref().and_then(|d| d.nif.clone()),
-            country: details.as_ref().and_then(|d| d.country.clone()),
-            region: details.as_ref().and_then(|d| d.region.clone()),
-            entity_type: details.as_ref().and_then(|d| d.entity_type.clone()),
-            activity: details.as_ref().and_then(|d| d.activity.clone()),
-            sme: details.as_ref().and_then(|d| d.sme),
-            found_names,
-            found_portal_ids,
-            contracting,
-            contracted,
-        }))
-    }
-
-    async fn role_statistics(
-        &self,
-        id: &str,
-        role: ContractRole,
-    ) -> sqlx::Result<Option<EntityRoleStatistics>> {
-        let daily_fut = sqlx::query_as!(
-            EntityDailyStatistic,
-            r#"
-            SELECT publication_date AS "date: jiff_sqlx::Date", count, amount
-            FROM entity_daily
-            WHERE entity_id = $1 AND role = $2
-            ORDER BY publication_date
-            "#,
-            id,
-            role as ContractRole
-        )
-        .fetch_all(&self.pool);
-
-        let contract_types_fut = sqlx::query_as!(
-            EntityTypeStatistic::<ContractType>,
-            r#"
-            SELECT contract_type AS "type: ContractType", count, amount
-            FROM entity_contract_types
-            WHERE entity_id = $1 AND role = $2
-            ORDER BY count DESC, contract_type
-            "#,
-            id,
-            role as ContractRole
-        )
-        .fetch_all(&self.pool);
-
-        let procedure_types_fut = sqlx::query_as!(
-            EntityTypeStatistic::<Option<ProcedureType>>,
-            r#"
-            SELECT procedure_type AS "type: ProcedureType", count, amount
-            FROM entity_procedure_types
-            WHERE entity_id = $1 AND role = $2
-            ORDER BY count DESC, procedure_type
-            "#,
-            id,
-            role as ContractRole
-        )
-        .fetch_all(&self.pool);
-
-        let biggest_contracts_fut = sqlx::query_as!(
-            EntityContract,
-            r#"
-            SELECT
-                c.id, c.object_brief_description, c.initial_contractual_price,
-                c.publication_date AS "publication_date: jiff_sqlx::Date",
-                c.procedure_type AS "procedure_type: ProcedureType",
-                c.contract_types AS "contract_types: Vec<ContractType>",
-                (
-                    SELECT COALESCE(json_agg(json_build_object('id', o.entity_id, 'name', o.description)), '[]')
-                    FROM contract_entities o
-                    WHERE o.contract_id = e.contract_id AND o.role <> e.role
-                ) AS "counterparties!: Json<Vec<EntityCounterparty>>"
-            FROM contract_entities e
-            JOIN contracts c ON c.id = e.contract_id
-            WHERE e.entity_id = $1 AND e.role = $2
-            ORDER BY e.price DESC
-            LIMIT 5
-            "#,
-            id,
-            role as ContractRole
-        )
-        .fetch_all(&self.pool);
-
-        let recent_contracts_fut = sqlx::query_as!(
-            EntityContract,
-            r#"
-            SELECT
-                c.id, c.object_brief_description, c.initial_contractual_price,
-                c.publication_date AS "publication_date: jiff_sqlx::Date",
-                c.procedure_type AS "procedure_type: ProcedureType",
-                c.contract_types AS "contract_types: Vec<ContractType>",
-                (
-                    SELECT COALESCE(json_agg(json_build_object('id', o.entity_id, 'name', o.description)), '[]')
-                    FROM contract_entities o
-                    WHERE o.contract_id = e.contract_id AND o.role <> e.role
-                ) AS "counterparties!: Json<Vec<EntityCounterparty>>"
-            FROM contract_entities e
-            JOIN contracts c ON c.id = e.contract_id
-            WHERE e.entity_id = $1 AND e.role = $2
-            ORDER BY e.publication_date DESC
-            LIMIT 5
-            "#,
-            id,
-            role as ContractRole
-        )
-        .fetch_all(&self.pool);
-
-        let counterparty_total_fut = sqlx::query_as!(
-            EntityCounterpartyTotal,
-            r#"
-            SELECT
-                count(*) AS "entities!",
-                coalesce(sum(count), 0)::bigint AS "count!",
-                coalesce(sum(amount), 0)::bigint AS "amount!"
-            FROM entity_counterparties
-            WHERE entity_id = $1 AND role = $2
-            "#,
-            id,
-            role as ContractRole
-        )
-        .fetch_one(&self.pool);
-
-        let biggest_counterparties_fut = sqlx::query_as!(
-            EntityCounterpartyStatistic,
-            r#"
-            SELECT
-                c.counterparty_id AS id,
-                (
-                    SELECT d.nif
-                    FROM entity_details d
-                    WHERE d.entity_id = c.counterparty_id
-                ) AS "nif?",
-                (
-                    SELECT n.description
-                    FROM entity_names n
-                    WHERE n.entity_id = c.counterparty_id
-                    ORDER BY n.count DESC, n.description
-                    LIMIT 1
-                ) AS "name!",
-                c.count, c.amount
-            FROM entity_counterparties c
-            WHERE c.entity_id = $1 AND c.role = $2
-            ORDER BY c.amount DESC, c.counterparty_id
-            LIMIT 20
-            "#,
-            id,
-            role as ContractRole
-        )
-        .fetch_all(&self.pool);
-
-        let frequent_counterparties_fut = sqlx::query_as!(
-            EntityCounterpartyStatistic,
-            r#"
-            SELECT
-                c.counterparty_id AS id,
-                (
-                    SELECT d.nif
-                    FROM entity_details d
-                    WHERE d.entity_id = c.counterparty_id
-                ) AS "nif?",
-                (
-                    SELECT n.description
-                    FROM entity_names n
-                    WHERE n.entity_id = c.counterparty_id
-                    ORDER BY n.count DESC, n.description
-                    LIMIT 1
-                ) AS "name!",
-                c.count, c.amount
-            FROM entity_counterparties c
-            WHERE c.entity_id = $1 AND c.role = $2
-            ORDER BY c.count DESC, c.counterparty_id
-            LIMIT 20
-            "#,
-            id,
-            role as ContractRole
-        )
-        .fetch_all(&self.pool);
-
-        let (
-            daily,
-            contract_types,
-            procedure_types,
-            biggest_contracts,
-            recent_contracts,
-            counterparty_total,
-            biggest_counterparties,
-            frequent_counterparties,
-        ) = tokio::try_join!(
-            daily_fut,
-            contract_types_fut,
-            procedure_types_fut,
-            biggest_contracts_fut,
-            recent_contracts_fut,
-            counterparty_total_fut,
-            biggest_counterparties_fut,
-            frequent_counterparties_fut
-        )?;
-
-        Ok((!daily.is_empty()).then_some(EntityRoleStatistics {
-            daily,
-            contract_types,
-            procedure_types,
-            biggest_contracts,
-            recent_contracts,
-            counterparty_total,
-            biggest_counterparties,
-            frequent_counterparties,
-        }))
+        Ok(entity.map(|entity| entity.0))
     }
 }
 
@@ -621,7 +375,7 @@ mod tests {
 
         let entity = db.get_entity("A").await?.unwrap();
         let contracting = entity.contracting.unwrap();
-        let counterparties = &contracting.recent_contracts[0].counterparties.0;
+        let counterparties = &contracting.recent_contracts[0].counterparties;
         assert_eq!(counterparties.len(), 1);
         assert_eq!(counterparties[0].id.as_deref(), Some("B"));
         assert!(entity.contracted.is_none());

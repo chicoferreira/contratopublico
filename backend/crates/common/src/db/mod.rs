@@ -2,48 +2,12 @@ use anyhow::Context;
 use jiff_sqlx::{Date, ToSqlx};
 use sqlx::{PgConnection, PgPool, types::Json};
 
-use crate::{
-    Contract, ContractEntity, ContractType, CpvCode, Currency, Document, Entity, ProcedureType,
-    location::ExecutionPlace,
-};
+use crate::{Contract, ContractEntity, ContractType, ProcedureType};
 
 use entity::insert_contract_entities_batch;
 
 pub mod entity;
 pub mod statistics;
-
-struct ContractMainRow {
-    id: i64,
-    procedure_type: Option<ProcedureType>,
-    publication_date: Date,
-    signing_date: Option<Date>,
-    object_brief_description: String,
-    initial_contractual_price: i64,
-    description: Option<String>,
-    cpvs: Json<Vec<CpvCode>>,
-    regime: Option<String>,
-    contract_status: Option<String>,
-    non_written_contract_justification_types: Vec<String>,
-    contract_types: Vec<ContractType>,
-    execution_deadline_days: i32,
-    execution_places: Json<Vec<ExecutionPlace>>,
-    contract_fundamentation_type: String,
-    contracting_procedure_url: Option<String>,
-    announcement_id: Option<i64>,
-    direct_award_fundamentation_type: Option<String>,
-    observations: Option<String>,
-    end_of_contract_type: Option<String>,
-    close_date: Option<Date>,
-    total_effective_price: Option<i64>,
-    causes_deadline_change: Option<String>,
-    causes_price_change: Option<String>,
-    estimated_base_price: Option<i64>,
-    award_decision_date: Option<Date>,
-    framework_agreement_description: Option<String>,
-    special_measures: Option<String>,
-    ambient_criteria: bool,
-    documents: Option<Json<Vec<Document>>>,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, sqlx::Type)]
 #[sqlx(type_name = "contract_role", rename_all = "snake_case")]
@@ -99,126 +63,11 @@ impl ContractDatabase {
     }
 
     pub async fn get_contract(&self, id: u64) -> Result<Option<Contract>, sqlx::Error> {
-        let main: Option<ContractMainRow> = sqlx::query_as!(
-            ContractMainRow,
-            r#"
-            SELECT
-                id, procedure_type AS "procedure_type: ProcedureType",
-                publication_date AS "publication_date: Date", signing_date AS "signing_date: Date",
-                object_brief_description, initial_contractual_price, description,
-                cpvs AS "cpvs: Json<Vec<CpvCode>>", regime, contract_status,
-                non_written_contract_justification_types,
-                contract_types AS "contract_types: Vec<ContractType>", execution_deadline_days,
-                execution_places AS "execution_places: Json<Vec<ExecutionPlace>>",
-                contract_fundamentation_type, contracting_procedure_url,
-                announcement_id, direct_award_fundamentation_type, observations,
-                end_of_contract_type, close_date AS "close_date: Date", total_effective_price,
-                causes_deadline_change, causes_price_change, estimated_base_price,
-                award_decision_date AS "award_decision_date: Date",
-                framework_agreement_description, special_measures, ambient_criteria,
-                documents AS "documents: Json<Vec<Document>>"
-            FROM contracts
-            WHERE id = $1
-            "#,
-            id as i64
-        )
-        .fetch_optional(&self.pool)
-        .await?;
+        let contract = sqlx::query_file_scalar!("queries/get_contract.sql", id as i64)
+            .fetch_optional(&self.pool)
+            .await?;
 
-        let Some(main) = main else { return Ok(None) };
-
-        let contract_entities_fut = sqlx::query!(
-            r#"
-            SELECT role AS "role: ContractRole", entity_id, nif, description
-            FROM contract_entities
-            WHERE contract_id = $1
-            "#,
-            main.id
-        )
-        .fetch_all(&self.pool);
-
-        // Entity pages only exist for entities that were contracting or contracted at least once
-        // (the ones in entity_names) so we need to check if they are present (for example in the `entity_names` table)
-        // to see if they actually have a entity page. TODO: add support for empty entity pages for these invitees and contestants that don't have a entity page yet.
-        let contestants_fut = sqlx::query_as!(
-            Entity,
-            r#"
-            SELECT
-                (SELECT n.entity_id FROM entity_names n WHERE n.entity_id = c.entity_id LIMIT 1) AS id,
-                c.nif, c.description
-            FROM contract_contestants c
-            WHERE c.contract_id = $1
-            "#,
-            main.id
-        )
-        .fetch_all(&self.pool);
-
-        let invitees_fut = sqlx::query_as!(
-            Entity,
-            r#"
-            SELECT
-                (SELECT n.entity_id FROM entity_names n WHERE n.entity_id = c.entity_id LIMIT 1) AS id,
-                c.nif, c.description
-            FROM contract_invitees c
-            WHERE c.contract_id = $1
-            "#,
-            main.id
-        )
-        .fetch_all(&self.pool);
-
-        let (contract_entities_rows, contestants, invitees) =
-            tokio::try_join!(contract_entities_fut, contestants_fut, invitees_fut)?;
-
-        let mut contracting = vec![];
-        let mut contracted = vec![];
-        for row in contract_entities_rows {
-            let entity = Entity {
-                id: row.entity_id,
-                nif: row.nif,
-                description: row.description,
-            };
-            match row.role {
-                ContractRole::Contracting => contracting.push(entity),
-                ContractRole::Contracted => contracted.push(entity),
-            }
-        }
-
-        Ok(Some(Contract {
-            id: main.id as u64,
-            procedure_type: main.procedure_type,
-            publication_date: main.publication_date.to_jiff(),
-            signing_date: main.signing_date.map(Date::to_jiff),
-            object_brief_description: main.object_brief_description,
-            initial_contractual_price: Currency(main.initial_contractual_price as isize),
-            description: main.description,
-            contracting,
-            contracted,
-            cpvs: main.cpvs.0,
-            regime: main.regime,
-            contract_status: main.contract_status,
-            non_written_contract_justification_types: main.non_written_contract_justification_types,
-            contract_types: main.contract_types,
-            execution_deadline_days: main.execution_deadline_days as usize,
-            execution_places: main.execution_places.0,
-            contract_fundamentation_type: main.contract_fundamentation_type,
-            contestants,
-            invitees,
-            documents: main.documents.map(|documents| documents.0),
-            contracting_procedure_url: main.contracting_procedure_url,
-            announcement_id: main.announcement_id.map(|v| v as usize),
-            direct_award_fundamentation_type: main.direct_award_fundamentation_type,
-            observations: main.observations,
-            end_of_contract_type: main.end_of_contract_type,
-            close_date: main.close_date.map(Date::to_jiff),
-            total_effective_price: main.total_effective_price.map(|v| Currency(v as isize)),
-            causes_deadline_change: main.causes_deadline_change,
-            causes_price_change: main.causes_price_change,
-            estimated_base_price: main.estimated_base_price.map(|v| Currency(v as isize)),
-            award_decision_date: main.award_decision_date.map(Date::to_jiff),
-            framework_agreement_description: main.framework_agreement_description,
-            special_measures: main.special_measures,
-            ambient_criteria: main.ambient_criteria,
-        }))
+        Ok(contract.map(|contract| contract.0))
     }
 
     pub async fn delete_contracts(&self, ids: &[i64]) -> Result<(), sqlx::Error> {
@@ -364,7 +213,7 @@ async fn insert_contract(tx: &mut PgConnection, contract: &Contract) -> Result<(
 
 #[cfg(test)]
 mod tests {
-    use sqlx::PgPool;
+    use sqlx::{PgPool, types::Json};
 
     use crate::{
         Contract, ContractEntity, ContractSource, ContractType, CpvCode, Currency, Document,
@@ -372,6 +221,31 @@ mod tests {
         db::{ContractDatabase, ContractRole},
         location::{Country, ExecutionPlace, Municipality},
     };
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn enum_labels_decode_from_sqlx_and_json(pg_pool: PgPool) -> sqlx::Result<()> {
+        let contract_types = "SELECT t FROM unnest(enum_range(NULL::contract_type)) t";
+        let procedure_types = "SELECT t FROM unnest(enum_range(NULL::procedure_type)) t";
+        let contract_types_json =
+            "SELECT to_json(t) FROM unnest(enum_range(NULL::contract_type)) t";
+        let procedure_types_json =
+            "SELECT to_json(t) FROM unnest(enum_range(NULL::procedure_type)) t";
+
+        sqlx::query_scalar::<_, ContractType>(contract_types)
+            .fetch_all(&pg_pool)
+            .await?;
+        sqlx::query_scalar::<_, ProcedureType>(procedure_types)
+            .fetch_all(&pg_pool)
+            .await?;
+        sqlx::query_scalar::<_, Json<ContractType>>(contract_types_json)
+            .fetch_all(&pg_pool)
+            .await?;
+        sqlx::query_scalar::<_, Json<ProcedureType>>(procedure_types_json)
+            .fetch_all(&pg_pool)
+            .await?;
+
+        Ok(())
+    }
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn test_db(pg_pool: PgPool) -> sqlx::Result<()> {

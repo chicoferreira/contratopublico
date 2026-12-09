@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT row_to_json(contract) AS \"contract!: Json<Contract>\"\nFROM (\n    SELECT\n        contracts.*,\n        (\n            SELECT COALESCE(json_agg(e), '[]')\n            FROM (\n                SELECT entity_id AS id, nif, description\n                FROM contract_entities\n                WHERE contract_id = contracts.id AND role = 'contracting'\n            ) e\n        ) AS contracting,\n        (\n            SELECT COALESCE(json_agg(e), '[]')\n            FROM (\n                SELECT entity_id AS id, nif, description\n                FROM contract_entities\n                WHERE contract_id = contracts.id AND role = 'contracted'\n            ) e\n        ) AS contracted,\n        (\n            SELECT COALESCE(json_agg(e), '[]')\n            FROM (\n                SELECT\n                    -- TODO(#95): link contestants and invitees without an entity page\n                    (SELECT n.entity_id FROM entity_names n WHERE n.entity_id = c.entity_id LIMIT 1) AS id,\n                    c.nif, c.description\n                FROM contract_contestants c\n                WHERE c.contract_id = contracts.id\n            ) e\n        ) AS contestants,\n        (\n            SELECT COALESCE(json_agg(e), '[]')\n            FROM (\n                SELECT\n                    -- TODO(#95): link contestants and invitees without an entity page\n                    (SELECT n.entity_id FROM entity_names n WHERE n.entity_id = c.entity_id LIMIT 1) AS id,\n                    c.nif, c.description\n                FROM contract_invitees c\n                WHERE c.contract_id = contracts.id\n            ) e\n        ) AS invitees\n    FROM contracts\n    WHERE id = $1\n) contract\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "contract!: Json<Contract>",
+        "type_info": "Json",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "6b3119c029a0d83f476b4a1349c83f31bc8e88e7f948764af6da9cfdf85145d7"
+}
