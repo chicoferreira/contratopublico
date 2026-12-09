@@ -38,6 +38,8 @@
             {index} />{:else}Sem NIF{/if})
       </NifPopover>
     </div>
+  {:else}
+    <span class="text-muted-foreground">Não informado</span>
   {/each}
 {/snippet}
 
