@@ -428,6 +428,16 @@ fn parse_execution_places(values: Vec<String>) -> anyhow::Result<Vec<ExecutionPl
 }
 
 fn parse_execution_place(value: &str) -> anyhow::Result<ExecutionPlace> {
+    // A few old contracts have bad execution places, so we hardcode the fix for each.
+    match value {
+        "Lisboa, Lisboa, Lisboa" => return Ok(ExecutionPlace::Municipality(Municipality::Lisboa)),
+        "Portugal, Castelo Branco, Oleiros, Freguesia de Amieira"
+        | "Portugal, Castelo Branco, Oleiros, Freguesia de Estreito-Vilar Barroco" => {
+            return Ok(ExecutionPlace::Municipality(Municipality::Oleiros));
+        }
+        _ => {}
+    };
+
     let parts = value
         .split(", ")
         // "Portugal, Porto, Todos" should mean the same as "Portugal, Porto"
@@ -781,6 +791,9 @@ mod tests {
             ("Portugal, Vila Real, Sta Marta de Penaguião", "Portugal, Vila Real, Santa Marta de Penaguião"),
             ("Portugal, Porto, Todos", "Portugal, Porto"),
             ("Portugal, Distrito não determinado, Concelho não determinado", "Portugal"),
+            ("Lisboa, Lisboa, Lisboa", "Portugal, Lisboa, Lisboa"),
+            ("Portugal, Castelo Branco, Oleiros, Freguesia de Amieira", "Portugal, Castelo Branco, Oleiros"),
+            ("Portugal, Castelo Branco, Oleiros, Freguesia de Estreito-Vilar Barroco", "Portugal, Castelo Branco, Oleiros"),
         ];
         for (base, expected) in cases {
             assert_eq!(
