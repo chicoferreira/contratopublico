@@ -427,32 +427,14 @@ mod tests {
         entities: Vec<ContractEntity>,
     }
 
-    impl TestContract {
-        fn contracting_portal_id(mut self, portal_id: u64) -> Self {
-            self.entities[0].portal_id = Some(portal_id);
-            self
-        }
-
-        fn contracting_source(mut self, source: ContractSource) -> Self {
-            self.entities[0].source = source;
-            self
-        }
-    }
-
-    fn contract(
-        id: u64,
-        day: i8,
-        price: isize,
-        contracting: Option<&str>,
-        contracted: Option<&str>,
-    ) -> TestContract {
-        let entity = |role, entity_id: Option<&str>| ContractEntity {
-            contract_id: id,
+    fn entity(role: ContractRole, id: Option<&str>) -> ContractEntity {
+        ContractEntity {
+            contract_id: 0,
             role,
             entity: Entity {
-                id: entity_id.map(str::to_string),
+                id: id.map(str::to_string),
                 nif: None,
-                description: format!("Name {day}"),
+                description: id.unwrap_or_default().to_string(),
             },
             portal_id: None,
             source: ContractSource::BaseApi,
@@ -461,22 +443,62 @@ mod tests {
             entity_type: None,
             activity: None,
             sme: None,
+        }
+    }
+
+    fn contracting<'a>(id: impl Into<Option<&'a str>>) -> ContractEntity {
+        entity(ContractRole::Contracting, id.into())
+    }
+
+    fn contracted<'a>(id: impl Into<Option<&'a str>>) -> ContractEntity {
+        entity(ContractRole::Contracted, id.into())
+    }
+
+    impl ContractEntity {
+        fn name(mut self, name: &str) -> Self {
+            self.entity.description = name.to_string();
+            self
+        }
+
+        fn portal_id(mut self, portal_id: u64) -> Self {
+            self.portal_id = Some(portal_id);
+            self
+        }
+
+        fn source(mut self, source: ContractSource) -> Self {
+            self.source = source;
+            self
+        }
+    }
+
+    impl TestContract {
+        fn with(mut self, mut entity: ContractEntity) -> Self {
+            entity.contract_id = self.contract.id;
+            self.entities.push(entity);
+            self
+        }
+    }
+
+    fn contract(
+        id: u64,
+        day: i8,
+        price: isize,
+        contracting: ContractEntity,
+        contracted: ContractEntity,
+    ) -> TestContract {
+        let contract = Contract {
+            id,
+            publication_date: jiff::civil::date(2026, 1, day),
+            initial_contractual_price: Currency(price),
+            contract_types: vec![ContractType::GoodsAcquisition, ContractType::Other],
+            procedure_type: (day == 1).then_some(ProcedureType::DirectAward),
+            ..Contract::default()
         };
 
-        TestContract {
-            contract: Contract {
-                id,
-                publication_date: jiff::civil::date(2026, 1, day),
-                initial_contractual_price: Currency(price),
-                contract_types: vec![ContractType::GoodsAcquisition, ContractType::Other],
-                procedure_type: (day == 1).then_some(ProcedureType::DirectAward),
-                ..Contract::default()
-            },
-            entities: vec![
-                entity(ContractRole::Contracting, contracting),
-                entity(ContractRole::Contracted, contracted),
-            ],
-        }
+        let entities = vec![];
+        TestContract { contract, entities }
+            .with(contracting)
+            .with(contracted)
     }
 
     async fn insert(
@@ -550,16 +572,16 @@ mod tests {
         let db = ContractDatabase::new(pg_pool);
 
         let contracts = [
-            contract(1, 1, 100, Some("A"), Some("B")).contracting_portal_id(7),
-            contract(2, 1, 200, Some("A"), None),
-            contract(3, 2, 300, Some("B"), Some("A")),
+            contract(1, 1, 100, contracting("A").portal_id(7), contracted("B")),
+            contract(2, 1, 200, contracting("A"), contracted(None)),
+            contract(3, 2, 300, contracting("B"), contracted("A")),
         ];
         insert(&db, contracts).await?;
         assert_entity_statistics_match_recompute(&db).await?;
 
         let rejoined = [
-            contract(1, 2, 150, Some("A"), Some("C")).contracting_portal_id(8),
-            contract(2, 1, 200, Some("B"), Some("A")),
+            contract(1, 2, 150, contracting("A").portal_id(8), contracted("C")),
+            contract(2, 1, 200, contracting("B"), contracted("A")),
         ];
         insert(&db, rejoined).await?;
         assert_entity_statistics_match_recompute(&db).await?;
@@ -578,12 +600,12 @@ mod tests {
         pg_pool: PgPool,
     ) -> sqlx::Result<()> {
         let db = ContractDatabase::new(pg_pool);
-        insert(&db, [contract(1, 1, 100, Some("A"), Some("B"))]).await?;
+        let contracts = [contract(1, 1, 100, contracting("A"), contracted("B"))];
+        insert(&db, contracts).await?;
 
         let entity = db.get_entity("A").await?.unwrap();
-        let counterparties = &entity.contracting.unwrap().recent_contracts[0]
-            .counterparties
-            .0;
+        let contracting = entity.contracting.unwrap();
+        let counterparties = &contracting.recent_contracts[0].counterparties.0;
         assert_eq!(counterparties.len(), 1);
         assert_eq!(counterparties[0].id.as_deref(), Some("B"));
         assert!(entity.contracted.is_none());
@@ -597,10 +619,10 @@ mod tests {
     ) -> sqlx::Result<()> {
         let db = ContractDatabase::new(pg_pool);
         let contracts = [
-            contract(1, 1, 500, Some("A"), Some("B")),
-            contract(2, 3, 100, Some("A"), Some("C")),
-            contract(3, 3, 100, Some("A"), Some("C")),
-            contract(4, 2, 0, Some("D"), Some("C")),
+            contract(1, 1, 500, contracting("A"), contracted("B")),
+            contract(2, 3, 100, contracting("A"), contracted("C").name("C SA")),
+            contract(3, 3, 100, contracting("A"), contracted("C").name("C SA")),
+            contract(4, 2, 0, contracting("D"), contracted("C").name("C Lda")),
         ];
         insert(&db, contracts).await?;
 
@@ -616,7 +638,7 @@ mod tests {
         assert_eq!((frequent[0].id.as_str(), frequent[0].count), ("C", 2));
         assert_eq!((frequent[1].id.as_str(), frequent[1].count), ("B", 1));
 
-        assert_eq!(frequent[0].name, "Name 3");
+        assert_eq!(frequent[0].name, "C SA");
 
         Ok(())
     }
@@ -627,10 +649,11 @@ mod tests {
     ) -> sqlx::Result<()> {
         let db = ContractDatabase::new(pg_pool);
 
-        let older = contract(1, 1, 0, Some("A"), None);
-        let newer = contract(2, 2, 0, Some("A"), None);
-        let newest =
-            contract(3, 3, 0, Some("A"), None).contracting_source(ContractSource::BasePortal);
+        let portal = || contracting("A").source(ContractSource::BasePortal);
+
+        let older = contract(1, 1, 0, contracting("A"), contracted(None));
+        let newer = contract(2, 2, 0, contracting("A"), contracted(None));
+        let newest = contract(3, 3, 0, portal(), contracted(None));
         let source_contract = async || {
             sqlx::query_scalar::<_, i64>("SELECT contract_id FROM entity_details")
                 .fetch_optional(&db.pool)
@@ -646,7 +669,7 @@ mod tests {
         insert(&db, [newest]).await?;
         assert_eq!(source_contract().await?, Some(2));
 
-        insert(&db, [newer.contracting_source(ContractSource::BasePortal)]).await?;
+        insert(&db, [contract(2, 2, 0, portal(), contracted(None))]).await?;
         assert_eq!(source_contract().await?, Some(1));
 
         db.delete_contracts(&[1]).await?;
