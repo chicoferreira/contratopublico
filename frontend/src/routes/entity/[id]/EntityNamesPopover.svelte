@@ -1,8 +1,7 @@
 <script lang="ts">
-  import InfoPopover from "$lib/components/InfoPopover.svelte";
+  import InfoPopoverCountList from "$lib/components/InfoPopoverCountList.svelte";
   import * as Popover from "$lib/components/ui/popover/index.js";
   import type { EntityFoundNameEntry } from "$lib/types/api";
-  import { formatContracts } from "$lib/utils";
   import { TextAlignStart } from "@lucide/svelte";
 
   const { names }: { names: EntityFoundNameEntry[] } = $props();
@@ -18,18 +17,14 @@
     {otherCount === 1 ? "nome" : "nomes"}
   </Popover.Trigger>
   <Popover.Content>
-    <InfoPopover title="Nomes no Portal BASE">
-      <p>Nomes com que esta entidade aparece nos contratos publicados.</p>
-      <ul class="bg-muted/50 space-y-1 rounded-md border px-3 py-2">
-        {#each names as { name, count } (name)}
-          <li class="flex items-baseline justify-between gap-4">
-            <span class="text-foreground font-semibold">{name}</span>
-            <span class="shrink-0 text-xs tabular-nums">
-              {formatContracts(count)}
-            </span>
-          </li>
-        {/each}
-      </ul>
-    </InfoPopover>
+    <InfoPopoverCountList
+      title="Nomes no Portal BASE"
+      description="Nomes com que esta entidade aparece nos contratos publicados."
+      items={names}
+      key={(entry) => entry.name}>
+      {#snippet label({ name })}
+        {name}
+      {/snippet}
+    </InfoPopoverCountList>
   </Popover.Content>
 </Popover.Root>
