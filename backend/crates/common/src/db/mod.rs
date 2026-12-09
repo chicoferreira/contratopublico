@@ -1,8 +1,7 @@
 use anyhow::Context;
-use jiff_sqlx::{Date, ToSqlx};
 use sqlx::{PgConnection, PgPool, types::Json};
 
-use crate::{Contract, ContractEntity, ContractType, ProcedureType};
+use crate::{Contract, ContractEntity};
 
 use entity::insert_contract_entities_batch;
 
@@ -100,10 +99,7 @@ impl ContractDatabase {
         // This is done in one batch so the entity statistics trigger runs only once
         delete_contracts_batch(&mut tx, contracts).await?;
 
-        // TODO: make the insertion of all contracts batched
-        for contract in contracts {
-            insert_contract(&mut tx, contract).await?;
-        }
+        insert_contracts_batch(&mut tx, contracts).await?;
 
         // One batch so the entity statistics trigger runs only once
         insert_contract_entities_batch(&mut tx, entities).await?;
@@ -130,83 +126,13 @@ async fn delete_contracts_batch(
     Ok(())
 }
 
-async fn insert_contract(tx: &mut PgConnection, contract: &Contract) -> Result<(), sqlx::Error> {
-    sqlx::query!(
-            r#"
-            INSERT INTO contracts (
-                id, procedure_type, publication_date, signing_date,
-                object_brief_description, initial_contractual_price, description, cpvs, regime,
-                contract_status, non_written_contract_justification_types, contract_types,
-                execution_deadline_days, execution_places, contract_fundamentation_type,
-                contracting_procedure_url, announcement_id, direct_award_fundamentation_type,
-                observations, end_of_contract_type, close_date, total_effective_price,
-                causes_deadline_change, causes_price_change, estimated_base_price,
-                award_decision_date, framework_agreement_description, special_measures,
-                ambient_criteria, documents
-            ) VALUES (
-                $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23,
-                $24, $25, $26, $27, $28, $29, $30
-            ) ON CONFLICT (id) DO NOTHING
-            "#,
-            contract.id as i64,
-            contract.procedure_type as Option<ProcedureType>,
-            contract.publication_date.to_sqlx() as Date,
-            contract.signing_date.map(|date| date.to_sqlx()) as Option<Date>,
-            contract.object_brief_description,
-            contract.initial_contractual_price.0 as i64,
-            contract.description,
-            Json(&contract.cpvs) as _,
-            contract.regime,
-            contract.contract_status,
-            &contract.non_written_contract_justification_types,
-            &contract.contract_types as &[ContractType],
-            contract.execution_deadline_days as i32,
-            Json(&contract.execution_places) as _,
-            contract.contract_fundamentation_type,
-            contract.contracting_procedure_url,
-            contract.announcement_id.map(|id| id as i64),
-            contract.direct_award_fundamentation_type,
-            contract.observations,
-            contract.end_of_contract_type,
-            contract.close_date.map(|date| date.to_sqlx()) as Option<Date>,
-            contract.total_effective_price.as_ref().map(|price| price.0 as i64),
-            contract.causes_deadline_change,
-            contract.causes_price_change,
-            contract.estimated_base_price.as_ref().map(|price| price.0 as i64),
-            contract.award_decision_date.map(|date| date.to_sqlx()) as Option<Date>,
-            contract.framework_agreement_description,
-            contract.special_measures,
-            contract.ambient_criteria,
-            contract.documents.as_ref().map(Json) as _
-        )
+async fn insert_contracts_batch(
+    tx: &mut PgConnection,
+    contracts: &[Contract],
+) -> Result<(), sqlx::Error> {
+    sqlx::query_file!("queries/insert_contracts.sql", Json(contracts) as _)
         .execute(&mut *tx)
         .await?;
-
-    let contract_id = contract.id as i64;
-
-    for entity in &contract.contestants {
-        sqlx::query!(
-                "INSERT INTO contract_contestants (contract_id, entity_id, nif, description) VALUES ($1, $2, $3, $4)",
-                contract_id,
-                entity.id,
-                entity.nif,
-                entity.description
-            )
-            .execute(&mut *tx)
-            .await?;
-    }
-
-    for entity in &contract.invitees {
-        sqlx::query!(
-                "INSERT INTO contract_invitees (contract_id, entity_id, nif, description) VALUES ($1, $2, $3, $4)",
-                contract_id,
-                entity.id,
-                entity.nif,
-                entity.description
-            )
-            .execute(&mut *tx)
-            .await?;
-    }
 
     Ok(())
 }

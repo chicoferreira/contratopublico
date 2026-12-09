@@ -11,7 +11,7 @@ pub mod db;
 pub mod location;
 pub mod searchdb;
 
-#[derive(Debug, Default, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Contract {
     pub id: u64,
     pub procedure_type: Option<ProcedureType>,

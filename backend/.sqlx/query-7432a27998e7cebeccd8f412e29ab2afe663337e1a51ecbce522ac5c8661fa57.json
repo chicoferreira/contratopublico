@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH input AS (\n    SELECT (value->>'id')::bigint AS id, value AS contract FROM json_array_elements($1::json)\n),\ninserted_contracts AS (\n    INSERT INTO contracts\n    SELECT c.*\n    FROM input, json_populate_record(NULL::contracts, contract) c\n    ON CONFLICT (id) DO NOTHING\n),\ninserted_contestants AS (\n    INSERT INTO contract_contestants (contract_id, entity_id, nif, description)\n    SELECT input.id, e.id, e.nif, e.description\n    FROM input, json_to_recordset(contract->'contestants') AS e (id text, nif text, description text)\n)\nINSERT INTO contract_invitees (contract_id, entity_id, nif, description)\nSELECT input.id, e.id, e.nif, e.description\nFROM input, json_to_recordset(contract->'invitees') AS e (id text, nif text, description text)\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Json"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7432a27998e7cebeccd8f412e29ab2afe663337e1a51ecbce522ac5c8661fa57"
+}
