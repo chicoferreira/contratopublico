@@ -4,7 +4,7 @@ use sqlx::{PgConnection, types::Json};
 
 use crate::{
     ContractEntity, ContractSource, ContractType, ProcedureType,
-    db::{ContractDatabase, ContractRole},
+    db::{ContractDatabase, ContractRole, column},
 };
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -115,34 +115,6 @@ pub(crate) async fn insert_contract_entities_batch(
     tx: &mut PgConnection,
     entities: &[ContractEntity],
 ) -> Result<(), sqlx::Error> {
-    let mut contract_ids = vec![];
-    let mut roles = vec![];
-    let mut entity_ids = vec![];
-    let mut nifs = vec![];
-    let mut descriptions = vec![];
-    let mut portal_ids = vec![];
-    let mut sources = vec![];
-    let mut countries = vec![];
-    let mut regions = vec![];
-    let mut entity_types = vec![];
-    let mut activities = vec![];
-    let mut smes = vec![];
-
-    for entity in entities {
-        contract_ids.push(entity.contract_id as i64);
-        roles.push(entity.role);
-        entity_ids.push(entity.entity.id.as_deref());
-        nifs.push(entity.entity.nif.as_deref());
-        descriptions.push(entity.entity.description.as_str());
-        portal_ids.push(entity.portal_id.map(|id| id as i64));
-        sources.push(entity.source);
-        countries.push(entity.country.map(|country| country.label()));
-        regions.push(entity.region.as_deref());
-        entity_types.push(entity.entity_type.as_deref());
-        activities.push(entity.activity.as_deref());
-        smes.push(entity.sme);
-    }
-
     sqlx::query!(
         r#"
         INSERT INTO contract_entities (
@@ -163,18 +135,18 @@ pub(crate) async fn insert_contract_entities_batch(
         )
         JOIN contracts c ON c.id = e.contract_id
         "#,
-        &contract_ids,
-        &roles as &[ContractRole],
-        &entity_ids as &[Option<&str>],
-        &nifs as &[Option<&str>],
-        &descriptions as &[&str],
-        &portal_ids as &[Option<i64>],
-        &sources as &[ContractSource],
-        &countries as &[Option<&str>],
-        &regions as &[Option<&str>],
-        &entity_types as &[Option<&str>],
-        &activities as &[Option<&str>],
-        &smes as &[Option<bool>],
+        &column(entities, |e| e.contract_id as i64),
+        &column(entities, |e| e.role) as &[ContractRole],
+        &column(entities, |e| e.entity.id.as_deref()) as &[Option<&str>],
+        &column(entities, |e| e.entity.nif.as_deref()) as &[Option<&str>],
+        &column(entities, |e| e.entity.description.as_str()) as &[&str],
+        &column(entities, |e| e.portal_id.map(|id| id as i64)) as &[Option<i64>],
+        &column(entities, |e| e.source) as &[ContractSource],
+        &column(entities, |e| e.country.map(|country| country.label())) as &[Option<&str>],
+        &column(entities, |e| e.region.as_deref()) as &[Option<&str>],
+        &column(entities, |e| e.entity_type.as_deref()) as &[Option<&str>],
+        &column(entities, |e| e.activity.as_deref()) as &[Option<&str>],
+        &column(entities, |e| e.sme) as &[Option<bool>],
     )
     .execute(&mut *tx)
     .await?;

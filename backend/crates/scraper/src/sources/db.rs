@@ -1,7 +1,7 @@
 use serde::{Serialize, de::DeserializeOwned};
 use sqlx::{PgPool, Postgres, Transaction, postgres::PgListener, types::Json};
 
-use common::ContractSource;
+use common::{ContractSource, db::column};
 
 #[derive(Debug, Clone)]
 pub struct RawContractDatabase {
@@ -152,11 +152,6 @@ impl RawContractDatabase {
     }
 
     pub async fn dequeue(&self, queued: &[QueueEntry]) -> Result<(), sqlx::Error> {
-        let (ids, versions): (Vec<i64>, Vec<i64>) = queued
-            .iter()
-            .map(|entry| (entry.contract_id, entry.version))
-            .unzip();
-
         sqlx::query(
             r#"
             DELETE FROM join_queue q
@@ -164,8 +159,8 @@ impl RawContractDatabase {
             WHERE q.contract_id = b.contract_id AND q.version = b.version
             "#,
         )
-        .bind(ids)
-        .bind(versions)
+        .bind(column(queued, |entry| entry.contract_id))
+        .bind(column(queued, |entry| entry.version))
         .execute(&self.pool)
         .await?;
 

@@ -108,18 +108,21 @@ impl ContractDatabase {
     }
 }
 
+/// Collects one field of every row into its own vector, to bind as a Postgres array.
+///
+/// Batched queries take each column as an array and turn them back into rows with
+/// `UNNEST($1::bigint[], $2::text[], ...)` or match them with `= ANY($1)`.
+pub fn column<'a, R, T>(rows: &'a [R], f: impl FnMut(&'a R) -> T) -> Vec<T> {
+    rows.iter().map(f).collect()
+}
+
 async fn delete_contracts_batch(
     tx: &mut PgConnection,
     contracts: &[Contract],
 ) -> Result<(), sqlx::Error> {
-    let ids: Vec<i64> = contracts
-        .iter()
-        .map(|contract| contract.id as i64)
-        .collect();
-
     // ON DELETE CASCADE also deletes every row of these contracts in the relationship tables
     sqlx::query("DELETE FROM contracts WHERE id = ANY($1)")
-        .bind(&ids)
+        .bind(column(contracts, |contract| contract.id as i64))
         .execute(&mut *tx)
         .await?;
 
