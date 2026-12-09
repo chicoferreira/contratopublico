@@ -47,7 +47,7 @@ The first four tables also have separate rows for each role, so the page can sho
 
 Besides these, `entity_details` also keeps the facts about each entity, like its country, region and activity.
 
-All these tables have indexes made for the queries the page runs, to keep them fast (see the [migration](../backend/migrations/20261102120000_create_contract_tables.sql)).
+All these tables have indexes made for the queries the page runs, to keep them fast (see the [migration](../backend/migrations/20261102120001_create_contract_tables.sql)).
 
 ## Keeping the statistics up to date
 

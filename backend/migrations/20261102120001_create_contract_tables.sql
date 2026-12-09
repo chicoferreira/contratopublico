@@ -36,8 +36,6 @@ CREATE TYPE procedure_type AS ENUM (
 
 CREATE TYPE contract_role AS ENUM ('contracting', 'contracted');
 
-CREATE TYPE contract_source AS ENUM ('base_portal', 'base_api');
-
 CREATE TABLE contracts (
     id BIGINT PRIMARY KEY,
     procedure_type procedure_type,
