@@ -6,6 +6,7 @@
   import { NotebookText } from "@lucide/svelte";
   import DarkModeToggle from "$lib/components/DarkModeToggle.svelte";
   import Footer from "$lib/components/Footer.svelte";
+  import NewFeatureToast from "$lib/components/NewFeatureToast.svelte";
 </script>
 
 <ModeWatcher />
@@ -36,3 +37,5 @@
 
   <Footer />
 </div>
+
+<NewFeatureToast />
