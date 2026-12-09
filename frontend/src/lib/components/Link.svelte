@@ -18,14 +18,14 @@
   href={url}
   target={"_blank"}
   rel={"noopener noreferrer"}
-  class="group inline-flex w-fit shrink-0 cursor-pointer items-center gap-[6px] transition-opacity hover:opacity-80"
+  class="group w-fit shrink-0 cursor-pointer transition-opacity hover:opacity-80"
   {title}>
   <span class={cn("text-link text-sm transition-colors group-hover:underline", extraClasses)}>
-    {#if children}
-      {@render children()}
-    {/if}
+    {@render children?.()}
   </span>
   {#if showIcon}
-    <ExternalLink size={15} class={cn("text-link transition-colors", extraClasses)} />
+    <ExternalLink
+      size={15}
+      class={cn("text-link ml-0.5 inline align-[-0.125em] transition-colors", extraClasses)} />
   {/if}
 </a>
