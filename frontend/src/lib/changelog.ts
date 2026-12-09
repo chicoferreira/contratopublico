@@ -9,6 +9,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-08",
+    announcement: "Cada entidade tem agora uma página própria com estatísticas e contratos.",
+    html: "Cada entidade passou a ter uma página com as suas estatísticas e contratos, acessível pelo seu nome em qualquer contrato.",
+    refs: [{ issue: 40 }, { pr: 90 }],
+  },
+  {
     date: "2026-11-22",
     announcement: "É agora possível filtrar contratos por local de execução.",
     html: "É agora possível filtrar os contratos por local de execução numa árvore com todos os locais.",
@@ -32,7 +38,8 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: "2026-11-09",
-    announcement: "É agora possível filtrar contratos por tipo de procedimento e nível de concorrência.",
+    announcement:
+      "É agora possível filtrar contratos por tipo de procedimento e nível de concorrência.",
     html: "É agora possível filtrar os contratos por tipo de procedimento ou por nível de concorrência.",
     refs: [{ pr: 81 }],
   },
