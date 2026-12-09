@@ -1,14 +1,16 @@
 <script lang="ts" generics="T">
+  import type { Snippet } from "svelte";
+
   const {
     title,
     elements,
-    fallback,
     renderElement,
+    children,
   }: {
     title?: string;
     elements: T[];
-    fallback: string;
     renderElement: (elem: T) => any;
+    children?: Snippet;
   } = $props();
 </script>
 
@@ -28,6 +30,6 @@
       {/each}
     </div>
   {:else}
-    <p class="text-muted-foreground text-sm">{fallback}</p>
+    <p class="text-muted-foreground text-sm">{@render children?.()}</p>
   {/if}
 </div>

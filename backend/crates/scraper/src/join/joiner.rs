@@ -105,7 +105,7 @@ pub fn join_contract(sources: Sources) -> anyhow::Result<JoinedContract> {
             |c| portal_entities(&c.invitees),
             |c| api_invitees(&c.invitees),
         ),
-        documents: sources.portal_or_default(|c| portal_documents(&c.documents)),
+        documents: sources.get_portal().map(|c| portal_documents(&c.documents)),
         contracting_procedure_url: sources.api_first_option(
             |c| c.contracting_procedure_url.non_empty(),
             |c| c.contracting_procedure_url.as_deref().map(String::from),
@@ -305,10 +305,6 @@ impl<'a> Sources<'a> {
                 portal(portal_contract).or_else(|| api(api_contract))
             }
         }
-    }
-
-    fn portal_or_default<T: Default>(&self, f: impl FnOnce(&BasePortalContract) -> T) -> T {
-        self.get_portal().map(f).unwrap_or_default()
     }
 }
 

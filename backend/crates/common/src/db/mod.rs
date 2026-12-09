@@ -42,6 +42,7 @@ struct ContractMainRow {
     framework_agreement_description: Option<String>,
     special_measures: Option<String>,
     ambient_criteria: bool,
+    documents: Option<Json<Vec<Document>>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, sqlx::Type)]
@@ -49,20 +50,6 @@ struct ContractMainRow {
 pub enum ContractRole {
     Contracting,
     Contracted,
-}
-
-struct DocumentRow {
-    id: i64,
-    description: String,
-}
-
-impl From<DocumentRow> for Document {
-    fn from(row: DocumentRow) -> Self {
-        Document {
-            id: row.id as u64,
-            description: row.description,
-        }
-    }
 }
 
 #[derive(Debug, Clone)]
@@ -128,7 +115,8 @@ impl ContractDatabase {
                 end_of_contract_type, close_date AS "close_date: Date", total_effective_price,
                 causes_deadline_change, causes_price_change, estimated_base_price,
                 award_decision_date AS "award_decision_date: Date",
-                framework_agreement_description, special_measures, ambient_criteria
+                framework_agreement_description, special_measures, ambient_criteria,
+                documents AS "documents: Json<Vec<Document>>"
             FROM contracts
             WHERE id = $1
             "#,
@@ -178,24 +166,8 @@ impl ContractDatabase {
         )
         .fetch_all(&self.pool);
 
-        let documents_fut = sqlx::query_as!(
-            DocumentRow,
-            r#"
-            SELECT d.id, d.description
-            FROM contract_documents cd
-            JOIN documents d ON d.id = cd.document_id
-            WHERE cd.contract_id = $1
-            "#,
-            main.id
-        )
-        .fetch_all(&self.pool);
-
-        let (contract_entities_rows, contestants, invitees, documents_rows) = tokio::try_join!(
-            contract_entities_fut,
-            contestants_fut,
-            invitees_fut,
-            documents_fut
-        )?;
+        let (contract_entities_rows, contestants, invitees) =
+            tokio::try_join!(contract_entities_fut, contestants_fut, invitees_fut)?;
 
         let mut contracting = vec![];
         let mut contracted = vec![];
@@ -210,8 +182,6 @@ impl ContractDatabase {
                 ContractRole::Contracted => contracted.push(entity),
             }
         }
-
-        let documents: Vec<Document> = documents_rows.into_iter().map(Into::into).collect();
 
         Ok(Some(Contract {
             id: main.id as u64,
@@ -233,7 +203,7 @@ impl ContractDatabase {
             contract_fundamentation_type: main.contract_fundamentation_type,
             contestants,
             invitees,
-            documents,
+            documents: main.documents.map(|documents| documents.0),
             contracting_procedure_url: main.contracting_procedure_url,
             announcement_id: main.announcement_id.map(|v| v as usize),
             direct_award_fundamentation_type: main.direct_award_fundamentation_type,
@@ -261,9 +231,9 @@ impl ContractDatabase {
         Ok(())
     }
 
-    /// Deletes every contract, along with the entities and documents.
+    /// Deletes every contract, along with the entities.
     pub async fn delete_all_contracts(&self) -> Result<(), sqlx::Error> {
-        sqlx::query("TRUNCATE contracts, documents CASCADE")
+        sqlx::query("TRUNCATE contracts CASCADE")
             .execute(&self.pool)
             .await?;
 
@@ -312,16 +282,6 @@ async fn delete_contracts_batch(
 }
 
 async fn insert_contract(tx: &mut PgConnection, contract: &Contract) -> Result<(), sqlx::Error> {
-    for document in &contract.documents {
-        sqlx::query!(
-            "INSERT INTO documents (id, description) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING",
-            document.id as i64,
-            document.description
-        )
-        .execute(&mut *tx)
-        .await?;
-    }
-
     sqlx::query!(
             r#"
             INSERT INTO contracts (
@@ -333,10 +293,10 @@ async fn insert_contract(tx: &mut PgConnection, contract: &Contract) -> Result<(
                 observations, end_of_contract_type, close_date, total_effective_price,
                 causes_deadline_change, causes_price_change, estimated_base_price,
                 award_decision_date, framework_agreement_description, special_measures,
-                ambient_criteria
+                ambient_criteria, documents
             ) VALUES (
                 $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23,
-                $24, $25, $26, $27, $28, $29
+                $24, $25, $26, $27, $28, $29, $30
             ) ON CONFLICT (id) DO NOTHING
             "#,
             contract.id as i64,
@@ -367,7 +327,8 @@ async fn insert_contract(tx: &mut PgConnection, contract: &Contract) -> Result<(
             contract.award_decision_date.map(|date| date.to_sqlx()) as Option<Date>,
             contract.framework_agreement_description,
             contract.special_measures,
-            contract.ambient_criteria
+            contract.ambient_criteria,
+            contract.documents.as_ref().map(Json) as _
         )
         .execute(&mut *tx)
         .await?;
@@ -393,16 +354,6 @@ async fn insert_contract(tx: &mut PgConnection, contract: &Contract) -> Result<(
                 entity.id,
                 entity.nif,
                 entity.description
-            )
-            .execute(&mut *tx)
-            .await?;
-    }
-
-    for document in &contract.documents {
-        sqlx::query!(
-                "INSERT INTO contract_documents (contract_id, document_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
-                contract_id,
-                document.id as i64
             )
             .execute(&mut *tx)
             .await?;
@@ -466,10 +417,10 @@ mod tests {
                 },
             ],
             invitees: vec![],
-            documents: vec![Document {
+            documents: Some(vec![Document {
                 id: 1,
                 description: "Contract specification document".to_string(),
-            }],
+            }]),
             contracting_procedure_url: Some("https://example.com/procedure".to_string()),
             announcement_id: Some(12345),
             direct_award_fundamentation_type: Some("Urgency".to_string()),

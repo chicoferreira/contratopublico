@@ -27,7 +27,7 @@ pub struct ContractDetails {
     pub contract_fundamentation_type: String,
     pub contestants: Vec<Entity>,
     pub invitees: Vec<Entity>,
-    pub documents: Vec<Document>,
+    pub documents: Option<Vec<Document>>,
     pub contracting_procedure_url: Option<String>,
     pub announcement_id: Option<usize>,
     pub direct_award_fundamentation_type: Option<String>,

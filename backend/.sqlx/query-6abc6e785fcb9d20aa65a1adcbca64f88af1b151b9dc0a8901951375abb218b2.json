@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n            SELECT\n                id, procedure_type AS \"procedure_type: ProcedureType\",\n                publication_date AS \"publication_date: Date\", signing_date AS \"signing_date: Date\",\n                object_brief_description, initial_contractual_price, description,\n                cpvs AS \"cpvs: Json<Vec<CpvCode>>\", regime, contract_status,\n                non_written_contract_justification_types,\n                contract_types AS \"contract_types: Vec<ContractType>\", execution_deadline_days,\n                execution_places AS \"execution_places: Json<Vec<ExecutionPlace>>\",\n                contract_fundamentation_type, contracting_procedure_url,\n                announcement_id, direct_award_fundamentation_type, observations,\n                end_of_contract_type, close_date AS \"close_date: Date\", total_effective_price,\n                causes_deadline_change, causes_price_change, estimated_base_price,\n                award_decision_date AS \"award_decision_date: Date\",\n                framework_agreement_description, special_measures, ambient_criteria\n            FROM contracts\n            WHERE id = $1\n            ",
+  "query": "\n            SELECT\n                id, procedure_type AS \"procedure_type: ProcedureType\",\n                publication_date AS \"publication_date: Date\", signing_date AS \"signing_date: Date\",\n                object_brief_description, initial_contractual_price, description,\n                cpvs AS \"cpvs: Json<Vec<CpvCode>>\", regime, contract_status,\n                non_written_contract_justification_types,\n                contract_types AS \"contract_types: Vec<ContractType>\", execution_deadline_days,\n                execution_places AS \"execution_places: Json<Vec<ExecutionPlace>>\",\n                contract_fundamentation_type, contracting_procedure_url,\n                announcement_id, direct_award_fundamentation_type, observations,\n                end_of_contract_type, close_date AS \"close_date: Date\", total_effective_price,\n                causes_deadline_change, causes_price_change, estimated_base_price,\n                award_decision_date AS \"award_decision_date: Date\",\n                framework_agreement_description, special_measures, ambient_criteria,\n                documents AS \"documents: Json<Vec<Document>>\"\n            FROM contracts\n            WHERE id = $1\n            ",
   "describe": {
     "columns": [
       {
@@ -374,6 +374,17 @@
             "name": "ambient_criteria"
           }
         }
+      },
+      {
+        "ordinal": 29,
+        "name": "documents: Json<Vec<Document>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "contracts",
+            "name": "documents"
+          }
+        }
       }
     ],
     "parameters": {
@@ -410,8 +421,9 @@
       true,
       true,
       true,
-      false
+      false,
+      true
     ]
   },
-  "hash": "86dafab0f1a1e07fe9849bc4aa21b400ec0159a650aff02e81e396173b231a4d"
+  "hash": "6abc6e785fcb9d20aa65a1adcbca64f88af1b151b9dc0a8901951375abb218b2"
 }

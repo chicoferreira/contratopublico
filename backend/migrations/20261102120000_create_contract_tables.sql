@@ -38,11 +38,6 @@ CREATE TYPE contract_role AS ENUM ('contracting', 'contracted');
 
 CREATE TYPE contract_source AS ENUM ('base_portal', 'base_api');
 
-CREATE TABLE documents (
-    id BIGINT PRIMARY KEY,
-    description TEXT NOT NULL
-);
-
 CREATE TABLE contracts (
     id BIGINT PRIMARY KEY,
     procedure_type procedure_type,
@@ -72,7 +67,8 @@ CREATE TABLE contracts (
     award_decision_date DATE,
     framework_agreement_description TEXT,
     special_measures TEXT,
-    ambient_criteria BOOLEAN NOT NULL
+    ambient_criteria BOOLEAN NOT NULL,
+    documents JSONB
 );
 
 CREATE INDEX idx_contracts_pubdate_cover
@@ -284,13 +280,6 @@ CREATE TABLE contract_invitees (
     description TEXT NOT NULL
 );
 CREATE INDEX idx_contract_invitees_contract ON contract_invitees(contract_id);
-
-CREATE TABLE contract_documents (
-    contract_id BIGINT NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
-    document_id BIGINT NOT NULL REFERENCES documents(id),
-    PRIMARY KEY (contract_id, document_id)
-);
-CREATE INDEX idx_contract_documents_document ON contract_documents(document_id);
 
 CREATE MATERIALIZED VIEW contract_spent_daily AS
 SELECT

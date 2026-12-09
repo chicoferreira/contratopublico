@@ -18,7 +18,7 @@ export interface Contract {
   contractFundamentationType: string;
   contestants: Entity[];
   invitees: Entity[];
-  documents: Document[];
+  documents: Document[] | null;
   contractingProcedureUrl: string | null;
   announcementId: number | null;
   directAwardFundamentationType: string | null;

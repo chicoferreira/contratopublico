@@ -32,7 +32,7 @@ pub struct Contract {
     pub contract_fundamentation_type: String,
     pub contestants: Vec<Entity>,
     pub invitees: Vec<Entity>,
-    pub documents: Vec<Document>,
+    pub documents: Option<Vec<Document>>,
     pub contracting_procedure_url: Option<String>,
     pub announcement_id: Option<usize>,
     pub direct_award_fundamentation_type: Option<String>,
@@ -305,7 +305,7 @@ impl From<Contract> for SearchableContract {
             contract_fundamentation_type: contract.contract_fundamentation_type,
             contestants: contract.contestants,
             invitees: contract.invitees,
-            documents: contract.documents,
+            documents: contract.documents.unwrap_or_default(),
             contracting_procedure_url: contract.contracting_procedure_url,
             announcement_id: contract.announcement_id,
         }

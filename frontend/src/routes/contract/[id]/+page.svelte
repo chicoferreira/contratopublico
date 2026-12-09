@@ -23,7 +23,7 @@
   import ContractTypeBadge from "$lib/components/ContractTypeBadge.svelte";
   import GridCardTitleList from "./GridCardTitleList.svelte";
   import { dateToString, formatDate, formatMoney, formatPercentage } from "$lib/utils";
-  import { getBaseGovAnnouncementUrl, getBaseGovDocumentUrl } from "$lib";
+  import { getBaseGovAnnouncementUrl, getBaseGovContractUrl, getBaseGovDocumentUrl } from "$lib";
   import PortalBaseLink from "$lib/components/PortalBaseLink.svelte";
   import InfoBadge from "$lib/components/InfoBadge.svelte";
   import * as Collapsible from "$lib/components/ui/collapsible/index.js";
@@ -230,15 +230,17 @@
           : "Entidades contratantes"}
         icon={FileText}
         elements={contract.contracting}
-        fallback="Nenhuma entidade contratante"
-        renderElement={entityRow} />
+        renderElement={entityRow}>
+        Nenhuma entidade contratante
+      </GridCardTitleList>
 
       <GridCardTitleList
         title={contract.contracted.length === 1 ? "Entidade contratada" : "Entidades contratadas"}
         icon={Building}
         elements={contract.contracted}
-        fallback="Nenhuma entidade contratada"
-        renderElement={entityRow} />
+        renderElement={entityRow}>
+        Nenhuma entidade contratada
+      </GridCardTitleList>
     </div>
 
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -384,11 +386,7 @@
 
     <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
       <div class="grid grid-cols-1 gap-4">
-        <GridCardTitleList
-          title="Documentos"
-          icon={FileStack}
-          elements={contract.documents}
-          fallback="Sem documentos associados">
+        <GridCardTitleList title="Documentos" icon={FileStack} elements={contract.documents ?? []}>
           {#snippet renderElement(doc)}
             <GridSubCard class="text-sm">
               <Link url={getBaseGovDocumentUrl(doc.id)} class="font-medium wrap-anywhere">
@@ -397,19 +395,22 @@
               <span class="text-muted-foreground ml-2">#{doc.id}</span>
             </GridSubCard>
           {/snippet}
+          {#if contract.documents}
+            Sem documentos associados
+          {:else}
+            Ainda não temos os documentos deste contrato. Consulte-os no
+            <Link url={getBaseGovContractUrl(contract.id)} showIcon={false}>Portal BASE</Link>.
+          {/if}
         </GridCardTitleList>
 
-        <GridCardTitleList
-          title="CPVs"
-          icon={Tag}
-          fallback="Sem códigos CPV associados"
-          elements={contract.cpvs}>
+        <GridCardTitleList title="CPVs" icon={Tag} elements={contract.cpvs}>
           {#snippet renderElement(cpv)}
             <GridSubCard class="text-sm">
               <span class="font-semibold">{cpv.code}</span>
               <span class="text-muted-foreground ml-2">{cpv.designation}</span>
             </GridSubCard>
           {/snippet}
+          Sem códigos CPV associados
         </GridCardTitleList>
       </div>
 
@@ -421,7 +422,6 @@
                 <GridSubCardList
                   title="Concorrentes"
                   elements={contract.contestants}
-                  fallback="Sem concorrentes associados"
                   renderElement={entityRow} />
               {/if}
 
@@ -429,7 +429,6 @@
                 <GridSubCardList
                   title="Convidados"
                   elements={contract.invitees}
-                  fallback="Sem convidados associados"
                   renderElement={entityRow} />
               {/if}
             </div>
