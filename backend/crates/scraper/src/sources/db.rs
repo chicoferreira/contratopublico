@@ -168,7 +168,7 @@ impl RawContractDatabase {
     }
 
     /// Returns a listener that is notified every time contracts are added to the join queue.
-    pub async fn listen_join_queue(&self) -> Result<PgListener, sqlx::Error> {
+    pub async fn get_join_queue_listener(&self) -> Result<PgListener, sqlx::Error> {
         let mut listener = PgListener::connect_with(&self.pool).await?;
         listener.listen("join_queue").await?;
 
@@ -388,7 +388,7 @@ mod tests {
         sqlx::query("DELETE FROM join_queue WHERE contract_id = 1")
             .execute(&pool)
             .await?;
-        let mut listener = db.listen_join_queue().await?;
+        let mut listener = db.get_join_queue_listener().await?;
 
         assert_eq!(db.queue_all_for_join().await?, 3);
         assert_eq!(contract_ids(&pool, "join_queue").await, [1, 2, 3]);

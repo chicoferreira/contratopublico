@@ -13,14 +13,14 @@ use crate::{
 
 const RETRY_INTERVAL: Duration = Duration::from_mins(1);
 const BATCH_SIZE: i64 = 1000;
-const JOIN_INTERVAL: Duration = Duration::from_mins(2);
 
 pub async fn run_join_task(
     raw_contract_db: RawContractDatabase,
     contract_db: ContractDatabase,
     search_db: SearchDatabase,
+    join_interval: Duration,
 ) {
-    let mut listener = match raw_contract_db.listen_join_queue().await {
+    let mut listener = match raw_contract_db.get_join_queue_listener().await {
         Ok(listener) => listener,
         Err(e) => {
             error!("Failed to listen to the join queue:\n{e:?}");
@@ -44,7 +44,7 @@ pub async fn run_join_task(
         // Wait before the next join so new contracts pile up in the queue and reach Meilisearch
         // as one update. The portal scraper queues contracts one by one, and each Meilisearch
         // update reindexes the whole index, so this avoids wasting a lot of CPU on reindexing.
-        tokio::time::sleep(JOIN_INTERVAL).await;
+        tokio::time::sleep(join_interval).await;
     }
 }
 

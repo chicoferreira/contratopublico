@@ -58,6 +58,8 @@ struct Args {
 struct ScraperConfig {
     #[clap(long, env, default_value = "1m", value_parser = parse_duration)]
     scraper_interval: Duration,
+    #[clap(long, env, default_value = "15m", value_parser = parse_duration)]
+    join_interval: Duration,
     #[clap(long, env, default_value = "2s", value_parser = parse_duration)]
     base_gov_request_interval: Duration,
     #[clap(long, env, default_value = "180")]
@@ -167,6 +169,7 @@ fn run_scraper(
         raw_contract_db,
         contract_db,
         search_db,
+        config.join_interval,
     ));
 
     Ok(())
