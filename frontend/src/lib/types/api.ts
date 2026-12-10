@@ -132,11 +132,9 @@ export interface SearchableContract {
   contracting: Entity[];
   contracted: Entity[];
   cpvs: Cpv[];
-  regime: string | null;
   contractTypes: ContractType[];
   contractTypeLabels: string[];
   executionPlaces: DetailedExecutionPlace[];
-  contractFundamentationType: string;
   contestants: Entity[];
   invitees: Entity[];
   documents: Document[];

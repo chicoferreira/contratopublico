@@ -256,12 +256,10 @@ pub struct SearchableContract {
     pub contracting: Vec<Entity>,
     pub contracted: Vec<Entity>,
     pub cpvs: Vec<Cpv>,
-    pub regime: Option<String>,
     pub contract_types: Vec<ContractType>,
     // The labels are stored as strings so they are still searchable
     pub contract_type_labels: Vec<String>,
     pub execution_places: Vec<DetailedExecutionPlace>,
-    pub contract_fundamentation_type: String,
     pub contestants: Vec<Entity>,
     pub invitees: Vec<Entity>,
     pub documents: Vec<Document>,
@@ -288,7 +286,6 @@ impl From<Contract> for SearchableContract {
             contracting: contract.contracting,
             contracted: contract.contracted,
             cpvs: contract.cpvs.into_iter().map(Cpv::from).collect(),
-            regime: contract.regime,
             contract_type_labels: contract
                 .contract_types
                 .iter()
@@ -300,7 +297,6 @@ impl From<Contract> for SearchableContract {
                 .into_iter()
                 .map(DetailedExecutionPlace::from)
                 .collect(),
-            contract_fundamentation_type: contract.contract_fundamentation_type,
             contestants: contract.contestants,
             invitees: contract.invitees,
             documents: contract.documents.unwrap_or_default(),
