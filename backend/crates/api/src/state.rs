@@ -104,6 +104,28 @@ impl AppState {
         let contracts_index = self.search_database.index();
 
         let settings = Settings::new()
+            .with_searchable_attributes([
+                "id",
+                "objectBriefDescription",
+                "contracting.nif",
+                "contracting.description",
+                "contracted.nif",
+                "contracted.description",
+                "cpvs.code",
+                "cpvs.designation",
+                "executionPlaces.country.label",
+                "executionPlaces.region.label",
+                "executionPlaces.municipality.label",
+                "contestants.nif",
+                "contestants.description",
+                "invitees.nif",
+                "invitees.description",
+                "documents.description",
+                "contractingProcedureUrl",
+                "procedureTypeTitle",
+                "procedureTypeSubtitle",
+                "contractTypeLabels",
+            ])
             .with_sortable_attributes(SortField::to_meilisearch_all())
             .with_filterable_attributes(Filters::fields_to_meilisearch_all())
             .with_pagination(PaginationSetting {
