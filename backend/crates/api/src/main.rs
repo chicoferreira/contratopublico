@@ -48,6 +48,8 @@ struct Args {
     no_scraper: bool,
     #[clap(flatten)]
     scraper_config: ScraperConfig,
+    #[clap(long, env, default_value = "15m", value_parser = parse_duration)]
+    join_interval: Duration,
     #[clap(long, env, default_value = "../data/backend/blocklist.json")]
     blocklist_path: PathBuf,
     #[clap(long, env, value_delimiter = ',')]
@@ -58,8 +60,6 @@ struct Args {
 struct ScraperConfig {
     #[clap(long, env, default_value = "1m", value_parser = parse_duration)]
     scraper_interval: Duration,
-    #[clap(long, env, default_value = "15m", value_parser = parse_duration)]
-    join_interval: Duration,
     #[clap(long, env, default_value = "2s", value_parser = parse_duration)]
     base_gov_request_interval: Duration,
     #[clap(long, env, default_value = "180")]
@@ -94,10 +94,17 @@ async fn main() -> anyhow::Result<()> {
         .await
         .context("Failed to prepare indexes")?;
 
+    let raw_contract_db = RawContractDatabase::new(pool.clone());
     if !args.no_scraper {
-        let raw_contract_db = RawContractDatabase::new(pool.clone());
-        run_scraper(raw_contract_db, contract_db, search_db, args.scraper_config)?;
+        run_scraper(raw_contract_db.clone(), args.scraper_config)?;
     }
+
+    tokio::spawn(scraper::join::run_join_task(
+        raw_contract_db,
+        contract_db,
+        search_db,
+        args.join_interval,
+    ));
 
     tokio::spawn(statistics::run_reload_statistics_task(app_state.clone()));
 
@@ -133,12 +140,7 @@ async fn main() -> anyhow::Result<()> {
     backend_task.context("Failed to serve backend")
 }
 
-fn run_scraper(
-    raw_contract_db: RawContractDatabase,
-    contract_db: ContractDatabase,
-    search_db: SearchDatabase,
-    config: ScraperConfig,
-) -> anyhow::Result<()> {
+fn run_scraper(raw_contract_db: RawContractDatabase, config: ScraperConfig) -> anyhow::Result<()> {
     let scraper_store =
         Store::new(config.saved_pages_path).context("Failed to create scraper store")?;
 
@@ -161,15 +163,8 @@ fn run_scraper(
     tokio::spawn(base_portal::scraper::run_scrape_task(
         client,
         scraper_store,
-        raw_contract_db.clone(),
-        config.scraper_interval,
-    ));
-
-    tokio::spawn(scraper::join::run_join_task(
         raw_contract_db,
-        contract_db,
-        search_db,
-        config.join_interval,
+        config.scraper_interval,
     ));
 
     Ok(())
