@@ -12,7 +12,7 @@ use crate::{
 };
 
 const RETRY_INTERVAL: Duration = Duration::from_mins(1);
-const BATCH_SIZE: i64 = 1000;
+const BATCH_SIZE: i64 = 5000;
 
 pub async fn run_join_task(
     raw_contract_db: RawContractDatabase,
