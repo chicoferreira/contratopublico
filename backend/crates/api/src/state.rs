@@ -146,6 +146,11 @@ impl AppState {
             .await
             .context("Failed to set settings")?;
 
+        contracts_index
+            .set_facet_search(false)
+            .await
+            .context("Failed to disable facet search")?;
+
         Ok(())
     }
 
