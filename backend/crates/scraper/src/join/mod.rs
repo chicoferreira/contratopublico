@@ -96,18 +96,21 @@ async fn join_pending(
             joined_entries.push(entry);
         }
 
-        contract_db
-            .insert_batch(&contracts, &entities)
-            .await
-            .context("Failed to save contracts")?;
+        if !contracts.is_empty() {
+            contract_db
+                .insert_batch(&contracts, &entities)
+                .await
+                .context("Failed to save contracts")?;
 
-        joined += contracts.len();
+            joined += contracts.len();
+
+            search_db
+                .save_contracts(contracts)
+                .await
+                .context("Failed to save contracts to search")?;
+        }
+
         deleted += deleted_ids.len();
-
-        search_db
-            .save_contracts(contracts)
-            .await
-            .context("Failed to save contracts to search")?;
 
         if !deleted_ids.is_empty() {
             contract_db
