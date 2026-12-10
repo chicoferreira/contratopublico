@@ -1,16 +1,18 @@
 # AGENTS.md
 
-[contratopublico.pt](https://contratopublico.pt/) is a Portuguese public-contract search service. A [Rust scraper](backend/crates/scraper/) collects data from [Portal BASE](https://www.base.gov.pt/base4) into Postgres and Meilisearch; an [Axum API](backend/crates/api/) serves a [SvelteKit frontend](frontend/). See [README.en.md](README.en.md) for setup and project layout.
+[contratopublico.pt](https://contratopublico.pt/) is a search service for Portuguese public contracts. Read the doc that covers your task:
 
-## Repository rules
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for the project layout, running locally, the CLI and the checks
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the data sources and the fetch, join and serve pipeline
+- [docs/CONCEPTS.md](docs/CONCEPTS.md) for the public procurement terms
+- [docs/ENTITIES.md](docs/ENTITIES.md) for entity grouping and statistics
 
-- Keep [`frontend/src/lib/types/api.ts`](frontend/src/lib/types/api.ts) in sync with backend API types.
+## Rules
+
+- Keep [`frontend/src/lib/types/api.ts`](frontend/src/lib/types/api.ts) in sync with the backend API types.
 - Update the [privacy policy](frontend/src/routes/privacy/+page.svelte) when changing user data collection or logging.
-- Document notable user-facing changes in the [changelog](frontend/src/lib/changelog.ts) in a separate commit that references the implementation SHA.
-- Write code, identifiers, and commit messages in English. Write site text in Portuguese (pt-PT). Avoid explanatory code comments.
-- Use a short imperative commit message without a prefix.
-
-## Checks
-
-- Backend (from [`backend/`](backend/)): run `cargo fmt`, `cargo clippy --workspace`, and `cargo test`. `#[sqlx::test]` requires Postgres running and `DATABASE_URL` environment variable.
-- Frontend (from [`frontend/`](frontend/)): format changed files with `bunx prettier --write <files>`, then run `bun run check` and `bun run build`.
+- Add notable user-facing changes to the [changelog](frontend/src/lib/changelog.ts) in a separate commit that references the PR that implements them (or the commit, when there's no PR) and the issue they solve, if any.
+- Write code, identifiers and commit messages in English, and site text in Portuguese (pt-PT).
+- Only comment what the code can't say on its own, like why something is done a certain way, a workaround or an invariant that must hold. Don't comment what the code does.
+- Write short imperative commit messages without a prefix.
+- Run the [checks](docs/DEVELOPMENT.md#checks) before finishing.

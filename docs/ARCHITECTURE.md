@@ -6,9 +6,7 @@ How contract data gets from its sources to the site: where it comes from and how
 
 The data comes from two sources, the [BASE API](https://www.base.gov.pt/APIBase2V2) and the [Portal BASE website](https://www.base.gov.pt/). Both have contracts, entities and modifications, but each has fields the other doesn't and they differ a lot in how fast they can be read, so we need both.
 
-The BASE API requires an access token. A full download takes about 8 minutes, so we can use it to refresh the whole database quickly. It can also return only the contracts whose last update was in the last few days.
-
-To get a token, you can open a ticket on the [IMPIC helpdesk](https://www.impic.pt/support/open.php) with the topic "Contratos Publicos / Pedido de acesso a API Portal Base". IMPIC sends the token once they approve the request.
+The BASE API requires an access token (see [how to get one](DEVELOPMENT.md#getting-contracts)). A full download takes about 8 minutes, so we can use it to refresh the whole database quickly. It can also return only the contracts whose last update was in the last few days.
 
 The Portal BASE website is public, and we scrape the API that feeds the frontend. Unlike the BASE API, which only goes back to 2012, it has every contract. It's also more up to date, since the BASE API is only updated twice a day, and it's the only source of documents, the income flag and entity ids. However, its rate limit is very restrictive.
 
@@ -30,23 +28,7 @@ flowchart LR
 
 ### Fetch
 
-The Portal BASE is scraped as new contracts appear, respecting the rate limit. The scraper goes through each page of contracts, checks whether any haven't been scraped yet, and downloads each of those.
-
-The BASE API is checked every hour. We download the contracts whose last update was in the last 2 days, adding the new ones and updating the ones we already have. To catch any changes that were missed, every contract is downloaded again every week. This is also run manually with the CLI when needed (e.g., when first setting up the database).
-
-
-The weekly download has every contract, so it replaces the saved BASE API contracts instead of only adding and updating them. Each year is added to a temporary `snapshot` table inside one transaction, and a single `MERGE` then adds the new contracts, updates the changed ones, and deletes the ones that are no longer in the API.
-```sql
-MERGE INTO raw_contracts r
-USING snapshot s ON r.source = 'base_api' AND r.contract_id = s.contract_id
-WHEN MATCHED AND r.data IS DISTINCT FROM s.data THEN UPDATE SET data = s.data, fetched_at = now()
-WHEN NOT MATCHED THEN INSERT (source, contract_id, data) VALUES ('base_api', s.contract_id, s.data)
-WHEN NOT MATCHED BY SOURCE AND r.source = 'base_api' THEN DELETE
-```
-
-The hourly download only has some contracts, so it never deletes any.
-
-The data from each source is saved as received in the `raw_contracts` table, with one row per contract and source. The join step processes it later.
+The fetch step downloads the contracts from both sources and saves them as received in the `raw_contracts` table, with one row per contract and source. The join step processes them later.
 
 ```sql
 CREATE TYPE contract_source AS ENUM ('base_portal', 'base_api');
@@ -62,7 +44,13 @@ CREATE TABLE raw_contracts (
 
 This lets us run the join step again whenever we want to handle existing fields differently.
 
-When a contract is deleted from the BASE API, it's fetched again from the Portal BASE, to check whether the portal still has it. If it doesn't, its portal row is deleted too. It's then queued for the [join](#join), which removes it from Postgres and Meilisearch if neither source has it.
+The Portal BASE is scraped as new contracts appear, respecting the rate limit. The scraper goes through each page of contracts, checks whether any haven't been scraped yet, and downloads each of those.
+
+The BASE API is checked every hour. We download the contracts whose last update was in the last 2 days, adding the new ones and updating the ones we already have.
+
+The hourly check can miss changes, and it never sees the contracts that were removed from the API. So every week, every contract is downloaded again. This is done into a temporary table and compared with the saved ones, so we can tell which contracts were added, changed or deleted, and only those are applied to `raw_contracts`. This download can also be run manually with the CLI (e.g., when first setting up the database).
+
+When a contract is deleted from the BASE API, it's fetched again from the Portal BASE source, to check whether the portal still has it. If it doesn't, its portal row is deleted too. It's then queued for the [join](#join), which removes it from Postgres and Meilisearch if neither source has it.
 
 When a contract in the BASE API changes, we could also fetch it again from the Portal BASE, but we don't, to keep the requests to the portal at a minimum.
 
