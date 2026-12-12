@@ -52,7 +52,7 @@ export function isRecentFeature(featureAddedDate: string) {
   return Date.now() < Date.parse(featureAddedDate) + RECENT_FEATURE_DAYS * 24 * 60 * 60 * 1000;
 }
 
-export const DEFAULT_SEARCH_REQUEST = {
+const DEFAULT_SEARCH_REQUEST = {
   query: "",
   sort: {
     field: "publicationDate" as const,
@@ -160,6 +160,10 @@ export function buildSearchParams(request: Required<SearchContractsRequest>): UR
   });
 
   return params;
+}
+
+export function buildSearchUrl(filters: Filters, sort: Sort.SortBy = DEFAULT_SEARCH_REQUEST.sort) {
+  return `/?${buildSearchParams({ ...DEFAULT_SEARCH_REQUEST, filters, sort })}`;
 }
 
 export function fetchStatistics(fetchFn = fetch): Promise<ApiResult<Statistics>> {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { buildSearchParams, DEFAULT_SEARCH_REQUEST } from "$lib";
+  import { buildSearchUrl } from "$lib";
   import { loadLocationTree } from "$lib/locations";
   import Link from "./Link.svelte";
   import { MapPin } from "@lucide/svelte";
@@ -28,9 +28,6 @@
   });
 
   const placeId = $derived((place.municipality ?? place.region ?? place.country).id);
-  const contractsUrl = $derived(
-    `/?${buildSearchParams({ ...DEFAULT_SEARCH_REQUEST, filters: { locations: [placeId] } })}`,
-  );
 
   const municipalityCount = $derived(
     place.region ? tree?.nodes.get(place.region.id)?.children.length : undefined,
@@ -90,4 +87,4 @@
 {#if total > 1}
   <p>É um dos {total} locais de execução deste contrato.</p>
 {/if}
-<Link url={contractsUrl}>Ver contratos neste local</Link>
+<Link url={buildSearchUrl({ locations: [placeId] })}>Ver contratos neste local</Link>

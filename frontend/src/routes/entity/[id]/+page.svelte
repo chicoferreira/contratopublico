@@ -14,7 +14,7 @@
   import EntityRoleTabs from "./EntityRoleTabs.svelte";
   import EntitySummary from "./EntitySummary.svelte";
 
-  const { data } = $props();
+  const { data, params } = $props();
   const entity = $derived(data.entity);
 
   const contractingCount = $derived(sumStatistics(entity?.contracting?.daily ?? []).count);
@@ -64,12 +64,12 @@
           counterpartyTotal={stats.counterpartyTotal}
           {total}
           {role}
-          nif={entity.nif} />
+          entityId={params.id} />
         <EntityContracts
           biggestContracts={stats.biggestContracts}
           recentContracts={stats.recentContracts}
           {role}
-          nif={entity.nif}
+          entityId={params.id}
           count={total.count} />
       {/key}
     {/if}

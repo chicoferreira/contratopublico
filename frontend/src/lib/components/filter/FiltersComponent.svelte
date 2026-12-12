@@ -255,7 +255,7 @@
           onClear={() => delete filters.contracting}
           labelContent="Entidade Contratante (Exata)"
           IconComponent={Building}
-          descriptionContent="NIF (recomendado) ou nome completo exato da entidade pública responsável pela contratação (adjudicante)"
+          descriptionContent="NIF, identificador ou nome completo exato da entidade pública responsável pela contratação (adjudicante)"
           type="text"
           maxlength={MAX_ENTITY_FILTER_LENGTH}
           placeholder="Ex: Câmara Municipal de Lisboa ou 500051070" />
@@ -264,7 +264,7 @@
           onClear={() => delete filters.contracted}
           labelContent="Entidade Contratada (Exata)"
           IconComponent={Building}
-          descriptionContent="NIF (recomendado) ou nome completo exato da entidade selecionada para a prestação de serviços (adjudicatária)"
+          descriptionContent="NIF, identificador ou nome completo exato da entidade selecionada para a prestação de serviços (adjudicatária)"
           type="text"
           maxlength={MAX_ENTITY_FILTER_LENGTH}
           placeholder="Ex: Empresa XPTO, Lda. ou 123456789" />

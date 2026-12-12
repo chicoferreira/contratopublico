@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { buildSearchParams, DEFAULT_SEARCH_REQUEST } from "$lib";
+  import { buildSearchUrl } from "$lib";
   import ContractProcedureTypeBadge from "$lib/components/ContractProcedureTypeBadge.svelte";
   import ContractTypeBadge from "$lib/components/ContractTypeBadge.svelte";
   import EntityName from "$lib/components/EntityName.svelte";
@@ -15,26 +15,20 @@
     biggestContracts,
     recentContracts,
     role,
-    nif,
+    entityId,
     count,
   }: {
     biggestContracts: EntityContract[];
     recentContracts: EntityContract[];
     role: "contracting" | "contracted";
-    nif: string | null;
+    entityId: string;
     count: number;
   } = $props();
 
   let sort = $state<"price" | "publicationDate">("price");
   const contracts = $derived(sort === "price" ? biggestContracts : recentContracts);
   const searchUrl = $derived(
-    nif
-      ? `/?${buildSearchParams({
-          ...DEFAULT_SEARCH_REQUEST,
-          sort: { field: sort, direction: "descending" },
-          filters: { [role]: nif },
-        })}`
-      : undefined,
+    buildSearchUrl({ [role]: entityId }, { field: sort, direction: "descending" }),
   );
 </script>
 
@@ -102,11 +96,9 @@
     </ul>
   {/key}
 
-  {#if searchUrl}
-    <Button variant="outline" size="sm" href={searchUrl} class="mx-auto flex w-fit">
-      <Search />
-      Ver todos os {formatNumber(count)} contratos na pesquisa
-      <ArrowRight />
-    </Button>
-  {/if}
+  <Button variant="outline" size="sm" href={searchUrl} class="mx-auto flex w-fit">
+    <Search />
+    {count === 1 ? "Ver contrato" : `Ver todos os ${formatNumber(count)} contratos`} na pesquisa
+    <ArrowRight />
+  </Button>
 </EntityCard>

@@ -106,7 +106,7 @@ impl Filters {
             if let Some(entity) = entity {
                 let escaped = Self::escape_string_value(entity);
                 filters.push(format!(
-                    "{field}.description = '{escaped}' OR {field}.nif = '{escaped}'"
+                    "{field}.description = '{escaped}' OR {field}.nif = '{escaped}' OR {field}.id = '{escaped}'"
                 ));
             }
         }

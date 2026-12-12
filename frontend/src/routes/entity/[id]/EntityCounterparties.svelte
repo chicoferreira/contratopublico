@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { buildSearchParams, DEFAULT_SEARCH_REQUEST } from "$lib";
+  import { buildSearchUrl } from "$lib";
   import EntityName from "$lib/components/EntityName.svelte";
   import NifPopover from "$lib/components/NifPopover.svelte";
   import type {
@@ -21,14 +21,14 @@
     counterpartyTotal,
     total,
     role,
-    nif,
+    entityId,
   }: {
     biggestCounterparties: EntityRoleStatistics["biggestCounterparties"];
     frequentCounterparties: EntityRoleStatistics["frequentCounterparties"];
     counterpartyTotal: EntityCounterpartyTotal;
     total: EntityStatistic;
     role: "contracting" | "contracted";
-    nif: string | null;
+    entityId: string;
   } = $props();
 
   const visible = 5;
@@ -47,15 +47,9 @@
   );
 
   const share = (value: number) => formatPercentage(total[metric] ? value / total[metric] : 0);
-  // TODO: show the link when either entity has no NIF, once the search can filter by entity_id
-  const searchUrl = (counterpartyNif: string | null) =>
-    nif && counterpartyNif
-      ? `/?${buildSearchParams({ ...DEFAULT_SEARCH_REQUEST, filters: { [role]: nif, [otherRole]: counterpartyNif } })}`
-      : undefined;
 </script>
 
 {#snippet item(row: EntityCounterpartyStatistic)}
-  {@const href = searchUrl(row.nif)}
   <div class="flex items-center gap-3">
     <Building class="text-muted-foreground mt-1 hidden size-4 shrink-0 self-start sm:block" />
     <div class="min-w-0 flex-1">
@@ -69,14 +63,12 @@
         <span class="font-semibold">{formatMetric(row[metric], metric)}</span>
         <span class="text-muted-foreground">· {share(row[metric])}</span>
       </span>
-      {#if href}
-        <a
-          {href}
-          class="text-muted-foreground hover:text-foreground flex items-center gap-0.5 text-xs hover:underline">
-          Ver contratos
-          <ArrowRight class="size-3" />
-        </a>
-      {/if}
+      <a
+        href={buildSearchUrl({ [role]: entityId, [otherRole]: row.id })}
+        class="text-muted-foreground hover:text-foreground flex items-center gap-0.5 text-xs hover:underline">
+        Ver contratos
+        <ArrowRight class="size-3" />
+      </a>
     </div>
   </div>
 {/snippet}
