@@ -7,6 +7,8 @@
 - [docs/CONCEPTS.md](docs/CONCEPTS.md) for the public procurement terms
 - [docs/ENTITIES.md](docs/ENTITIES.md) for entity grouping and statistics
 
+If `.local/AGENTS.local.md` exists, read it.
+
 ## Rules
 
 - Keep [`frontend/src/lib/types/api.ts`](frontend/src/lib/types/api.ts) in sync with the backend API types.
