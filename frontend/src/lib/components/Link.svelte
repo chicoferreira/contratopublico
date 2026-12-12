@@ -22,10 +22,9 @@
   {title}>
   <span class={cn("text-link text-sm transition-colors group-hover:underline", extraClasses)}>
     {@render children?.()}
-  </span>
-  {#if showIcon}
+  </span>{#if showIcon}
     <ExternalLink
       size={15}
-      class={cn("text-link ml-0.5 inline align-[-0.125em] transition-colors", extraClasses)} />
+      class={cn("text-link ml-1.5 inline align-[-0.125em] transition-colors", extraClasses)} />
   {/if}
 </a>
