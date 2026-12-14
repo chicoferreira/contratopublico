@@ -32,12 +32,15 @@ impl BaseApiClient {
     }
 
     /// Fetches every contract of a year.
-    pub async fn fetch_by_year(&self, year: u16) -> anyhow::Result<Vec<BaseApiContract>> {
+    pub async fn fetch_by_year(&self, year: u16) -> anyhow::Result<Option<Vec<BaseApiContract>>> {
         self.fetch(CONTRACTS_URL, &[("Ano", year)]).await
     }
 
     /// Fetches the contracts whose last update was in the last `days` days, up to 90.
-    pub async fn fetch_by_previous_days(&self, days: u16) -> anyhow::Result<Vec<BaseApiContract>> {
+    pub async fn fetch_by_previous_days(
+        &self,
+        days: u16,
+    ) -> anyhow::Result<Option<Vec<BaseApiContract>>> {
         self.fetch(CONTRACTS_URL, &[("numDias", days)]).await
     }
 
@@ -46,11 +49,11 @@ impl BaseApiClient {
     pub async fn fetch_modifications_by_year(
         &self,
         year: u16,
-    ) -> anyhow::Result<Vec<BaseApiModification>> {
+    ) -> anyhow::Result<Option<Vec<BaseApiModification>>> {
         self.fetch(MODIFICATIONS_URL, &[("Ano", year)]).await
     }
 
-    async fn fetch<T, Q>(&self, url: &str, query: &Q) -> anyhow::Result<Vec<T>>
+    async fn fetch<T, Q>(&self, url: &str, query: &Q) -> anyhow::Result<Option<Vec<T>>>
     where
         T: DeserializeOwned + Send + 'static,
         Q: Serialize + ?Sized,
@@ -70,10 +73,12 @@ impl BaseApiClient {
         let reader = BufReader::new(SyncIoBridge::new(Box::pin(StreamReader::new(body))));
 
         // serde_json reads synchronously, so it can't run on the async runtime
-        tokio::task::spawn_blocking(move || serde_json::from_reader(reader))
+        let rows: Vec<T> = tokio::task::spawn_blocking(move || serde_json::from_reader(reader))
             .await
             .context("API response parser panicked")?
             // the API answers an invalid token with status 200 and plain text
-            .context("Failed to parse API response, check that the token is valid")
+            .context("Failed to parse API response, check that the token is valid")?;
+
+        Ok((!rows.is_empty()).then_some(rows))
     }
 }

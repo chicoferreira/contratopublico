@@ -1,9 +1,9 @@
-use std::str::FromStr;
+use std::{str::FromStr, time::Duration};
 
 use anyhow::Context;
 use croner::Cron;
 use jiff::{Timestamp, ZonedDateTime, tz::TimeZone};
-use log::{error, info};
+use log::{error, info, warn};
 
 use common::ContractSource;
 
@@ -55,10 +55,22 @@ pub async fn sync_all(
         .context("Failed to start the BASE API snapshot")?;
 
     for year in FIRST_YEAR..=ZonedDateTime::now().with_time_zone(TimeZone::UTC).year() as u16 {
-        let contracts = client
-            .fetch_by_year(year)
-            .await
-            .with_context(|| format!("Failed to fetch contracts of {year}"))?;
+        let mut delays = [2, 4, 8, 16].map(Duration::from_mins).into_iter();
+        let contracts = loop {
+            let response = client
+                .fetch_by_year(year)
+                .await
+                .with_context(|| format!("Failed to fetch contracts of {year}"))?;
+            if let Some(contracts) = response {
+                break contracts;
+            }
+
+            let Some(delay) = delays.next() else {
+                anyhow::bail!("BASE API returned no contracts for {year} on every attempt");
+            };
+            warn!("BASE API returned no contracts for {year}, retrying in {delay:?}");
+            tokio::time::sleep(delay).await;
+        };
 
         info!("Fetched {} BASE API contracts of {year}", contracts.len());
 
@@ -97,7 +109,8 @@ async fn sync_recent(
     let contracts = client
         .fetch_by_previous_days(RECENT_SYNC_LOOKBACK_DAYS)
         .await
-        .context("Failed to fetch recent contracts")?;
+        .context("Failed to fetch recent contracts")?
+        .context("BASE API returned no recent contracts")?;
 
     info!("Fetched {} recent BASE API contracts", contracts.len());
 
