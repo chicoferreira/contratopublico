@@ -81,18 +81,12 @@
           </div>
           <div
             class="flex items-baseline gap-x-2 whitespace-nowrap tabular-nums max-sm:leading-snug sm:flex-col sm:items-end sm:self-center">
-            {#if sort === "price"}
-              <span class="font-semibold text-green-600">
-                {formatMoneyRounded(contract.initialContractualPrice)}
-              </span>
-              <span class="text-muted-foreground text-xs"
-                >{formatDate(contract.publicationDate)}</span>
-            {:else}
-              <span class="font-semibold">{formatDate(contract.publicationDate)}</span>
-              <span class="text-xs text-green-600">
-                {formatMoneyRounded(contract.initialContractualPrice)}
-              </span>
-            {/if}
+            <span class="font-semibold text-green-600">
+              {formatMoneyRounded(contract.initialContractualPrice)}
+            </span>
+            <span class="text-muted-foreground text-xs">
+              {formatDate(contract.publicationDate)}
+            </span>
           </div>
         </li>
       {/each}
