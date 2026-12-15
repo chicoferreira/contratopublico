@@ -57,7 +57,9 @@
       <EntityName id={row.id} name={row.name} />
       <div class="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
         <NifPopover nif={row.nif} />
-        <EntityAttributes entity={row} compact />
+        <span class="hidden sm:contents">
+          <EntityAttributes entity={row} compact />
+        </span>
       </div>
     </div>
     <div class="flex shrink-0 flex-col items-end text-sm whitespace-nowrap tabular-nums">

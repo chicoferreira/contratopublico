@@ -47,7 +47,7 @@
       {#each contracts as contract (contract.id)}
         {@const [counterparty, ...others] = contract.counterparties}
         <li
-          class="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0 sm:flex-row sm:justify-between sm:gap-4">
+          class="flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:justify-between sm:gap-4">
           <div class="min-w-0 space-y-1">
             <a
               href="/contract/{contract.id}"
@@ -56,15 +56,17 @@
               {contract.objectBriefDescription}
             </a>
             <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-              {#if contract.procedureType}
-                <ContractProcedureTypeBadge type={contract.procedureType} />
-              {/if}
-              {#each contract.contractTypes as type (type)}
-                <ContractTypeBadge {type} mixed={contract.contractTypes.length > 1} />
-              {/each}
+              <div class="hidden sm:contents">
+                {#if contract.procedureType}
+                  <ContractProcedureTypeBadge type={contract.procedureType} />
+                {/if}
+                {#each contract.contractTypes as type (type)}
+                  <ContractTypeBadge {type} mixed={contract.contractTypes.length > 1} />
+                {/each}
+              </div>
               {#if counterparty}
                 <span class="flex min-w-0 items-center gap-1.5 text-xs">
-                  <Building class="text-muted-foreground hidden size-3.5 shrink-0 sm:block" />
+                  <Building class="text-muted-foreground size-3.5 shrink-0" />
                   <EntityName
                     id={counterparty.id}
                     name={counterparty.name}
@@ -78,7 +80,7 @@
             </div>
           </div>
           <div
-            class="flex items-baseline gap-x-2 whitespace-nowrap tabular-nums sm:flex-col sm:items-end sm:self-center">
+            class="flex items-baseline gap-x-2 whitespace-nowrap tabular-nums max-sm:leading-snug sm:flex-col sm:items-end sm:self-center">
             {#if sort === "price"}
               <span class="font-semibold text-green-600">
                 {formatMoneyRounded(contract.initialContractualPrice)}
