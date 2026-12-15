@@ -12,6 +12,7 @@
   import { formatMetric } from "./statistics";
   import { ArrowRight, Building, BuildingComplex, ChevronDown } from "@lucide/svelte";
   import { blur, slide } from "svelte/transition";
+  import EntityAttributes from "./EntityAttributes.svelte";
   import EntityCard from "./EntityCard.svelte";
   import MetricTabs from "./MetricTabs.svelte";
 
@@ -54,8 +55,9 @@
     <Building class="text-muted-foreground mt-1 hidden size-4 shrink-0 self-start sm:block" />
     <div class="min-w-0 flex-1">
       <EntityName id={row.id} name={row.name} />
-      <div class="text-muted-foreground text-xs">
+      <div class="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
         <NifPopover nif={row.nif} />
+        <EntityAttributes entity={row} compact />
       </div>
     </div>
     <div class="flex shrink-0 flex-col items-end text-sm whitespace-nowrap tabular-nums">

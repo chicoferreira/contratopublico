@@ -67,10 +67,16 @@ pub struct EntityCounterparty {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct EntityCounterpartyStatistic {
     pub id: String,
     pub nif: Option<String>,
     pub name: String,
+    pub country: Option<String>,
+    pub region: Option<String>,
+    pub entity_type: Option<String>,
+    pub activity: Option<String>,
+    pub sme: Option<bool>,
     pub count: i64,
     pub amount: i64,
 }

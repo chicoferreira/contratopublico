@@ -47,7 +47,7 @@ listed_contracts AS (
 listed_counterparties AS (
     SELECT l.role, l.list, l.counterparty_id, l.count, l.amount, json_build_object(
         'id', l.counterparty_id,
-        'nif', (SELECT d.nif FROM entity_details d WHERE d.entity_id = l.counterparty_id),
+        'nif', d.nif,
         'name', (
             SELECT n.description
             FROM entity_names n
@@ -55,6 +55,11 @@ listed_counterparties AS (
             ORDER BY n.count DESC, n.description
             LIMIT 1
         ),
+        'country', d.country,
+        'region', d.region,
+        'entityType', d.entity_type,
+        'activity', d.activity,
+        'sme', d.sme,
         'count', l.count,
         'amount', l.amount
     ) AS counterparty
@@ -76,6 +81,7 @@ listed_counterparties AS (
             LIMIT 20
         )
     ) l
+    LEFT JOIN entity_details d ON d.entity_id = l.counterparty_id
     WHERE r.daily IS NOT NULL
 ),
 roles AS (

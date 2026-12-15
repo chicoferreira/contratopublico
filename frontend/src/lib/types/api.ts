@@ -233,6 +233,11 @@ export interface EntityCounterpartyStatistic extends EntityStatistic {
   id: string;
   nif: string | null;
   name: string;
+  country: string | null;
+  region: string | null;
+  entityType: string | null;
+  activity: string | null;
+  sme: boolean | null;
 }
 
 export interface EntityContract {
