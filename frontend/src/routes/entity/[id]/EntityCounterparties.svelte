@@ -50,7 +50,7 @@
 </script>
 
 {#snippet item(row: EntityCounterpartyStatistic)}
-  <div class="flex items-center gap-3">
+  <div class="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
     <Building class="text-muted-foreground mt-1 hidden size-4 shrink-0 self-start sm:block" />
     <div class="min-w-0 flex-1">
       <EntityName id={row.id} name={row.name} />
@@ -80,19 +80,19 @@
   <div class="space-y-2">
     {#key metric}
       <div in:blur={{ duration: 300 }}>
-        <div class="space-y-3">
+        <div class="divide-y">
           {#each rows.slice(0, visible) as row (row.id)}
             {@render item(row)}
           {/each}
         </div>
         {#if open}
-          <div transition:slide={{ duration: 200 }}>
-            <div class="space-y-3 pt-3" transition:blur={{ duration: 200 }}>
+          <div class="pt-2.5" transition:slide={{ duration: 200 }}>
+            <div class="divide-y border-t pt-2.5" transition:blur={{ duration: 200 }}>
               {#each rows.slice(visible) as row (row.id)}
                 {@render item(row)}
               {/each}
               {#if restCount > 0}
-                <div class="text-muted-foreground flex items-center gap-3 sm:pl-7">
+                <div class="text-muted-foreground flex items-center gap-3 pt-2.5 sm:pl-7">
                   <div class="grid min-w-0 flex-1">
                     <span class="truncate font-medium">
                       Outras {formatNumber(restCount)} entidades

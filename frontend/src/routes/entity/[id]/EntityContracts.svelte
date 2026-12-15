@@ -43,10 +43,11 @@
   {/snippet}
 
   {#key sort}
-    <ul class="space-y-4" in:blur={{ duration: 300 }}>
+    <ul class="divide-y" in:blur={{ duration: 300 }}>
       {#each contracts as contract (contract.id)}
         {@const [counterparty, ...others] = contract.counterparties}
-        <li class="flex flex-col gap-1.5 sm:flex-row sm:justify-between sm:gap-4">
+        <li
+          class="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0 sm:flex-row sm:justify-between sm:gap-4">
           <div class="min-w-0 space-y-1">
             <a
               href="/contract/{contract.id}"
