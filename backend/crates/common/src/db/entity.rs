@@ -115,6 +115,25 @@ impl ContractDatabase {
 
         Ok(entity.map(|entity| entity.0))
     }
+
+    pub async fn list_queued_entities(&self, limit: i64) -> sqlx::Result<Vec<String>> {
+        sqlx::query_scalar!(
+            "SELECT entity_id FROM entity_index_queue ORDER BY entity_id LIMIT $1",
+            limit
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
+
+    pub async fn dequeue_entities(&self, ids: &[String]) -> sqlx::Result<()> {
+        sqlx::query!(
+            "DELETE FROM entity_index_queue WHERE entity_id = ANY($1)",
+            ids
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
 }
 
 pub(crate) async fn insert_contract_entities_batch(
@@ -339,6 +358,38 @@ mod tests {
 
         db.delete_all_contracts().await?;
         assert_entity_statistics_match_recompute(&db).await?;
+
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn queues_affected_entities_for_indexing(pg_pool: PgPool) -> sqlx::Result<()> {
+        let db = ContractDatabase::new(pg_pool);
+
+        let contracts = [
+            contract(1, 1, 100, contracting("A"), contracted("B")),
+            contract(2, 1, 200, contracting("A"), contracted(None)),
+        ];
+        insert(&db, contracts).await?;
+        let first = db.list_queued_entities(1).await?;
+        assert_eq!(first, ["A"]);
+        assert_eq!(db.list_queued_entities(10).await?, ["A", "B"]);
+        db.dequeue_entities(&first).await?;
+        assert_eq!(db.list_queued_entities(10).await?, ["B"]);
+        db.dequeue_entities(&["B".into()]).await?;
+
+        let rejoined = contract(1, 2, 150, contracting("A"), contracted("C"));
+        insert(&db, [rejoined]).await?;
+        let queued = db.list_queued_entities(10).await?;
+        assert_eq!(queued, ["A", "B", "C"]);
+        db.dequeue_entities(&queued).await?;
+
+        db.delete_contracts(&[1]).await?;
+        assert_eq!(db.list_queued_entities(10).await?, ["A", "C"]);
+
+        db.delete_contracts(&[2]).await?;
+        db.delete_all_contracts().await?;
+        assert!(db.list_queued_entities(10).await?.is_empty());
 
         Ok(())
     }

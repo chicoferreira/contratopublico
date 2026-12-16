@@ -99,6 +99,10 @@ CREATE INDEX idx_contract_entities_recent ON contract_entities (entity_id, role,
 CREATE INDEX idx_contract_entities_details
     ON contract_entities (entity_id, (source = 'base_api') DESC, publication_date DESC, contract_id DESC);
 
+CREATE TABLE entity_index_queue (
+    entity_id TEXT PRIMARY KEY
+);
+
 CREATE TABLE entity_daily (
     entity_id TEXT NOT NULL,
     role contract_role NOT NULL,
@@ -164,10 +168,14 @@ DECLARE
     sign BIGINT := CASE TG_OP WHEN 'INSERT' THEN 1 ELSE -1 END;
 BEGIN
     IF TG_OP = 'TRUNCATE' THEN
-        TRUNCATE entity_daily, entity_contract_types, entity_procedure_types, entity_names, entity_portal_ids,
-            entity_counterparties, entity_details;
+        TRUNCATE entity_index_queue, entity_daily, entity_contract_types, entity_procedure_types, entity_names,
+            entity_portal_ids, entity_counterparties, entity_details;
         RETURN NULL;
     END IF;
+
+    INSERT INTO entity_index_queue (entity_id)
+    SELECT DISTINCT entity_id FROM changed WHERE entity_id IS NOT NULL ORDER BY entity_id
+    ON CONFLICT (entity_id) DO NOTHING;
 
     INSERT INTO entity_daily AS t (entity_id, role, publication_date, count, amount)
     SELECT entity_id, role, publication_date, sign * count(*), sign * sum(price)
