@@ -2,7 +2,7 @@
   import NifPopover from "$lib/components/NifPopover.svelte";
   import PortalBaseLink from "$lib/components/PortalBaseLink.svelte";
   import type { EntityResponse } from "$lib/types/api";
-  import EntityAttributes, { hasAttributes } from "./EntityAttributes.svelte";
+  import EntityAttributes, { hasAttributes } from "$lib/components/EntityAttributes.svelte";
   import EntityNamesPopover from "./EntityNamesPopover.svelte";
 
   const { entity }: { entity: EntityResponse } = $props();

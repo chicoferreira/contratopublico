@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { buildSearchUrl } from "$lib";
+  import { buildContractSearchUrl } from "$lib/search-params";
   import ContractProcedureTypeBadge from "$lib/components/ContractProcedureTypeBadge.svelte";
   import ContractTypeBadge from "$lib/components/ContractTypeBadge.svelte";
   import EntityName from "$lib/components/EntityName.svelte";
@@ -28,7 +28,7 @@
   let sort = $state<"price" | "publicationDate">("price");
   const contracts = $derived(sort === "price" ? biggestContracts : recentContracts);
   const searchUrl = $derived(
-    buildSearchUrl({ [role]: entityId }, { field: sort, direction: "descending" }),
+    buildContractSearchUrl({ [role]: entityId }, { field: sort, direction: "descending" }),
   );
 </script>
 

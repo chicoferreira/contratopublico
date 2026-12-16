@@ -4,7 +4,11 @@
   import { onMount } from "svelte";
   import { MAX_QUERY_LENGTH } from "$lib";
 
-  let { searchTerm = $bindable() } = $props();
+  let {
+    searchTerm = $bindable(),
+    placeholder,
+    mobilePlaceholder = placeholder,
+  }: { searchTerm: string; placeholder: string; mobilePlaceholder?: string } = $props();
 
   let inputElement = $state<HTMLInputElement | null>(null);
 
@@ -36,7 +40,7 @@
   <Input
     class="h-12 pl-9 text-lg md:hidden md:text-lg"
     type="text"
-    placeholder="Procura contratos pela sua descrição..."
+    placeholder={mobilePlaceholder}
     maxlength={MAX_QUERY_LENGTH}
     bind:value={searchTerm}
     bind:ref={inputElement} />
@@ -44,7 +48,7 @@
   <Input
     class="hidden h-12 pl-9 text-lg md:block md:text-lg"
     type="text"
-    placeholder="Procura contratos pela sua descrição, identificador ou entidades..."
+    {placeholder}
     maxlength={MAX_QUERY_LENGTH}
     bind:value={searchTerm}
     bind:ref={inputElement} />
