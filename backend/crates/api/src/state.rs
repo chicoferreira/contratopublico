@@ -5,11 +5,14 @@ use std::{
 
 use anyhow::Context;
 use common::{
-    Contract, SearchableContract,
+    Contract, SearchableContract, SearchableEntity,
     db::{ContractDatabase, entity::Entity, statistics::Statistics},
     searchdb::SearchDatabase,
 };
-use meilisearch_sdk::settings::{PaginationSetting, Settings};
+use meilisearch_sdk::{
+    search::{SearchResult, SearchResults},
+    settings::{PaginationSetting, Settings},
+};
 use serde::Serialize;
 
 use crate::{error::AppResult, filter::Filters, sort::SortField};
@@ -25,8 +28,8 @@ const RANKING_RULES: [&str; 6] = [
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct SearchResponse {
-    pub contracts: Vec<SearchedContract>,
+pub struct SearchResponse<T> {
+    pub hits: Vec<SearchHit<T>>,
     pub total: usize,
     pub page: usize,
     pub total_pages: usize,
@@ -34,12 +37,39 @@ pub struct SearchResponse {
     pub hits_per_page: usize,
 }
 
+impl<T> From<SearchResults<T>> for SearchResponse<T> {
+    fn from(results: SearchResults<T>) -> Self {
+        Self {
+            hits: results.hits.into_iter().map(SearchHit::from).collect(),
+            page: results.page.unwrap_or_default(),
+            total: results.total_hits.unwrap_or_default(),
+            total_pages: results.total_pages.unwrap_or_default(),
+            elapsed_millis: results.processing_time_ms as u64,
+            hits_per_page: results.hits_per_page.unwrap_or_default(),
+        }
+    }
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct SearchedContract {
+pub struct SearchHit<T> {
     #[serde(flatten)]
-    pub contract: SearchableContract,
+    pub document: T,
     pub matching_ranges: HashMap<String, Vec<MatchingRange>>,
+}
+
+impl<T> From<SearchResult<T>> for SearchHit<T> {
+    fn from(hit: SearchResult<T>) -> Self {
+        Self {
+            document: hit.result,
+            matching_ranges: hit
+                .matches_position
+                .unwrap_or_default()
+                .into_iter()
+                .map(|(field, ranges)| (field, ranges.into_iter().map(Into::into).collect()))
+                .collect(),
+        }
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -185,7 +215,7 @@ impl AppState {
         sort: &[&str],
         page: usize,
         hits_per_page: usize,
-    ) -> AppResult<SearchResponse> {
+    ) -> AppResult<SearchResponse<SearchableContract>> {
         let filters = filters.map(Filters::to_meilisearch).unwrap_or_default();
         let filters_ref = filters.iter().map(String::as_str).collect();
 
@@ -202,28 +232,27 @@ impl AppState {
             .execute::<SearchableContract>()
             .await?;
 
-        let contracts = results
-            .hits
-            .into_iter()
-            .map(|hit| SearchedContract {
-                contract: hit.result,
-                matching_ranges: hit
-                    .matches_position
-                    .unwrap_or_default()
-                    .into_iter()
-                    .map(|(field, ranges)| (field, ranges.into_iter().map(Into::into).collect()))
-                    .collect(),
-            })
-            .collect();
+        Ok(results.into())
+    }
 
-        Ok(SearchResponse {
-            contracts,
-            page: results.page.unwrap_or(0),
-            total: results.total_hits.unwrap_or(0),
-            total_pages: results.total_pages.unwrap_or(0),
-            elapsed_millis: results.processing_time_ms as u64,
-            hits_per_page,
-        })
+    pub async fn search_entities(
+        &self,
+        query: &str,
+        page: usize,
+        hits_per_page: usize,
+    ) -> AppResult<SearchResponse<SearchableEntity>> {
+        let results = self
+            .search_database
+            .entities_index()
+            .search()
+            .with_query(query)
+            .with_page(page)
+            .with_hits_per_page(hits_per_page)
+            .with_show_matches_position(true)
+            .execute::<SearchableEntity>()
+            .await?;
+
+        Ok(results.into())
     }
 
     pub async fn get_contract(&self, id: u64) -> AppResult<Option<Contract>> {

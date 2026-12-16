@@ -225,7 +225,7 @@
         hitsPerPage={searchResults.hitsPerPage} />
     {/if}
 
-    {#each searchResults.contracts as contract (contract.id)}
+    {#each searchResults.hits as contract (contract.id)}
       <div in:fade={{ duration: 150 }}>
         <ContractCard {contract} />
       </div>

@@ -1,9 +1,9 @@
 import { fetchStatistics, parseSearchRequestFromParams, searchContracts } from "$lib/index";
-import type { SearchContractsResponse, Statistics } from "$lib/types/api";
+import type { SearchedContract, SearchResponse, Statistics } from "$lib/types/api";
 import type { PageLoad } from "./$types";
 
-const EMPTY_SEARCH_RESPONSE: SearchContractsResponse = {
-  contracts: [],
+const EMPTY_SEARCH_RESPONSE: SearchResponse<SearchedContract> = {
+  hits: [],
   total: 0,
   page: 1,
   totalPages: 0,

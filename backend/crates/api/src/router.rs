@@ -15,7 +15,7 @@ use axum_extra::{
     headers::{CacheControl, ContentType},
 };
 use common::{
-    cpv,
+    SearchableContract, SearchableEntity, cpv,
     db::{entity::Entity, statistics::Statistics},
 };
 use garde::Validate;
@@ -37,12 +37,15 @@ use crate::{
 };
 
 const MAX_BODY_SIZE: usize = 16 * 1024;
+// TODO: make this configurable
+const HITS_PER_PAGE: usize = 20;
 
 pub fn router(state: AppState, blocklist: Arc<Blocklist>, rate_limits: Vec<RateLimit>) -> Router {
     Router::new()
         .merge(
             Router::new()
-                .route("/api/search", post(search))
+                .route("/api/contract/search", post(search))
+                .route("/api/entity/search", post(search_entities))
                 .route("/api/contract/{id}", get(contract))
                 .route("/api/entity/{id}", get(entity))
                 .route_layer(RateLimitLayer::new(rate_limits)),
@@ -106,7 +109,7 @@ pub struct SearchQuery {
 pub async fn search(
     State(state): State<AppState>,
     ValidJson(query): ValidJson<SearchQuery>,
-) -> Result<Json<SearchResponse>, AppError> {
+) -> Result<Json<SearchResponse<SearchableContract>>, AppError> {
     let SearchQuery {
         query,
         filters,
@@ -118,14 +121,30 @@ pub async fn search(
 
     let page = page.unwrap_or(1);
 
-    // TODO: make this configurable
-    const HITS_PER_PAGE: usize = 20;
-
     let response = state
         .search(&query, filters.as_ref(), sort, page, HITS_PER_PAGE)
         .await?;
 
     Ok(Json(response))
+}
+
+#[axum::debug_handler]
+pub async fn search_entities(
+    State(state): State<AppState>,
+    ValidJson(query): ValidJson<EntitySearchQuery>,
+) -> Result<Json<SearchResponse<SearchableEntity>>, AppError> {
+    let EntitySearchQuery { query, page } = query.into_inner();
+    let page = page.unwrap_or(1);
+    let response = state.search_entities(&query, page, HITS_PER_PAGE).await?;
+    Ok(Json(response))
+}
+
+#[derive(Debug, Deserialize, Validate)]
+pub struct EntitySearchQuery {
+    #[garde(length(chars, max = 512))]
+    pub query: String,
+    #[garde(range(min = 1))]
+    pub page: Option<usize>,
 }
 
 #[axum::debug_handler]
