@@ -111,8 +111,8 @@ export interface SearchContractsRequest {
   page?: number;
 }
 
-export interface SearchContractsResponse {
-  contracts: SearchedContract[];
+export interface SearchResponse<T> {
+  hits: T[];
   total: number;
   page: number;
   totalPages: number;
@@ -143,6 +143,28 @@ export interface SearchableContract {
 }
 
 export type SearchedContract = SearchableContract & MatchingRanges;
+
+export interface SearchEntitiesRequest {
+  query: string;
+  page?: number;
+}
+
+export interface SearchableEntity {
+  id: string;
+  name: string;
+  otherNames: string[];
+  nif: string | null;
+  country: string | null;
+  region: string | null;
+  entityType: string | null;
+  activity: string | null;
+  sme: boolean | null;
+  contracting: EntityStatistic | null;
+  contracted: EntityStatistic | null;
+  total: EntityStatistic;
+}
+
+export type SearchedEntity = SearchableEntity & MatchingRanges;
 
 export type GetContractResponse = Contract | null;
 

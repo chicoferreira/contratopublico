@@ -6,7 +6,10 @@ import {
   type GetEntityResponse,
   type LocationNode,
   type SearchContractsRequest,
-  type SearchContractsResponse,
+  type SearchEntitiesRequest,
+  type SearchedContract,
+  type SearchedEntity,
+  type SearchResponse,
   type Statistics,
 } from "$lib/types/api";
 import { validateEnumOrDefault } from "./utils";
@@ -65,11 +68,21 @@ export function searchContracts(
   data: SearchContractsRequest,
   fetchFn = fetch,
   signal?: AbortSignal,
-): Promise<ApiResult<SearchContractsResponse>> {
-  return apiFetch(fetchFn, `/api/search`, {
+): Promise<ApiResult<SearchResponse<SearchedContract>>> {
+  return apiFetch(fetchFn, "/api/contract/search", {
     method: "POST",
     body: JSON.stringify(data),
     signal,
+  });
+}
+
+export function searchEntities(
+  data: SearchEntitiesRequest,
+  fetchFn = fetch,
+): Promise<ApiResult<SearchResponse<SearchedEntity>>> {
+  return apiFetch(fetchFn, "/api/entity/search", {
+    method: "POST",
+    body: JSON.stringify(data),
   });
 }
 
