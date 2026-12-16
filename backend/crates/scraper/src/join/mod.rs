@@ -1,6 +1,6 @@
 mod joiner;
 
-use std::time::Duration;
+use std::{collections::HashSet, time::Duration};
 
 use anyhow::Context;
 use common::{db::ContractDatabase, searchdb::SearchDatabase};
@@ -59,6 +59,11 @@ async fn join_pending(
     let mut failed = 0;
 
     loop {
+        // Drain the entity queue first so indexing resumes after a restart even if no new contracts arrive.
+        index_pending_entities(contract_db, search_db)
+            .await
+            .context("Failed to index queued entities")?;
+
         // Newest first, so recent contracts don't wait behind a large backlog
         let queued = raw_contract_db
             .list_queued_before(last_id, BATCH_SIZE)
@@ -135,4 +140,38 @@ async fn join_pending(
     }
 
     Ok(())
+}
+
+async fn index_pending_entities(
+    contract_db: &ContractDatabase,
+    search_db: &SearchDatabase,
+) -> anyhow::Result<()> {
+    loop {
+        let ids = contract_db.list_queued_entities(BATCH_SIZE).await?;
+        if ids.is_empty() {
+            return Ok(());
+        }
+
+        let entities = contract_db.get_searchable_entities(&ids).await?;
+        if !entities.is_empty() {
+            search_db.save_entities(&entities).await?;
+        }
+
+        // If some ids were not found in the database is because every contract they appeared in was deleted in a new rejoin.
+        // In that case, they need to be removed from the search index too.
+        if entities.len() < ids.len() {
+            // The deleted entities are the difference between `ids` and `entities`
+            let present: HashSet<_> = entities.iter().map(|entity| entity.id.as_str()).collect();
+            let deleted: Vec<_> = ids
+                .iter()
+                .map(String::as_str)
+                .filter(|id| !present.contains(id))
+                .collect();
+
+            search_db.delete_entities(&deleted).await?;
+        }
+
+        // Only the joiner changes contract_entities, so no race condition exists.
+        contract_db.dequeue_entities(&ids).await?;
+    }
 }
