@@ -3,8 +3,8 @@
 
   let {
     page = $bindable(),
-    total = $bindable(),
-    hitsPerPage = $bindable(),
+    total,
+    hitsPerPage,
     onPageChange,
   }: {
     page: number;

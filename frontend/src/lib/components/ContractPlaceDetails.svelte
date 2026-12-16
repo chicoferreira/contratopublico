@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { buildSearchUrl } from "$lib";
+  import { buildContractSearchUrl } from "$lib/search-params";
   import { loadLocationTree } from "$lib/locations";
   import Link from "./Link.svelte";
   import { MapPin } from "@lucide/svelte";
@@ -87,4 +87,4 @@
 {#if total > 1}
   <p>É um dos {total} locais de execução deste contrato.</p>
 {/if}
-<Link url={buildSearchUrl({ locations: [placeId] })}>Ver contratos neste local</Link>
+<Link url={buildContractSearchUrl({ locations: [placeId] })}>Ver contratos neste local</Link>

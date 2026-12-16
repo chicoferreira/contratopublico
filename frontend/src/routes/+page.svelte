@@ -4,184 +4,31 @@
   import Search from "$lib/components/Search.svelte";
   import ContractCard from "$lib/components/ContractCard.svelte";
   import SortDropdown from "$lib/components/SortDropdown.svelte";
-  import ErrorDisplay from "$lib/components/ErrorDisplay.svelte";
-  import SlowDown from "$lib/components/SlowDown.svelte";
-  import { blur, fade, slide } from "svelte/transition";
-  import { buildSearchParams } from "$lib";
-  import ContractPagination from "$lib/components/ContractPagination.svelte";
-  import { afterNavigate, goto } from "$app/navigation";
-  import { type SearchContractsRequest } from "$lib/types/api";
-  import { untrack } from "svelte";
+  import { blur, slide } from "svelte/transition";
   import FiltersComponent from "$lib/components/filter/FiltersComponent.svelte";
   import FiltersDropdown from "$lib/components/filter/FiltersDropdown.svelte";
-  import ContractsFound from "$lib/components/ContractsFound.svelte";
   import Insights from "$lib/components/Insights.svelte";
   import HeadMeta from "$lib/components/HeadMeta.svelte";
-  import { DEFAULT_DESCRIPTION, SITE_NAME } from "$lib/meta";
+  import SearchResults from "$lib/components/SearchResults.svelte";
+  import SearchSummary from "$lib/components/SearchSummary.svelte";
+  import { buildContractSearchParams } from "$lib/search-params";
+  import { DEFAULT_DESCRIPTION, searchMeta, SITE_NAME } from "$lib/meta";
+  import { createSearch } from "$lib/search.svelte";
 
   let { data } = $props();
-  const getInitialSearchRequest = () => data.searchRequest;
-  const getInitialSearchResponse = () => data.searchResponse;
-  const getInitialStatistics = () => data.statisticsResponse;
-  const getInitialRateLimited = () => data.rateLimited;
-  const getInitialError = () => data.error;
-
-  const initialRequest = getInitialSearchRequest();
-
-  let query = $state(initialRequest.query);
-  let sort = $state(initialRequest.sort);
-  let page = $state(initialRequest.page);
-  let filters = $state(initialRequest.filters);
-  let searchResults = $state(getInitialSearchResponse());
-  let statistics = $state(getInitialStatistics());
-  let rateLimited = $state(getInitialRateLimited());
-  let error = $state<string | null>(getInitialError());
-
+  const search = createSearch(() => data.searchRequest, buildContractSearchParams);
   const activeFiltersCount = $derived.by(
-    () => Object.values(filters).filter((v) => v != null && v !== "").length,
+    () => Object.values(search.request.filters).filter((v) => v != null && v !== "").length,
   );
-
-  let loading = $state(false);
-  let pendingScrollToTop = false;
-
   const initialActiveFiltersCount = () => activeFiltersCount;
   let filtersOpen = $state(initialActiveFiltersCount() > 0);
 
-  let navigationTimeout: ReturnType<typeof setTimeout> | null = null;
-  // Canonical search params of the last navigation this page dispatched or adopted. Used to tell
-  // apart the echo of our own navigation from an external one (back/forward, logo, shared link).
-  let lastNavigatedSearch = "";
-
-  const truncate = (value: string, maxLength = 80) => {
-    if (value.length <= maxLength) return value;
-    return `${value.slice(0, maxLength - 1)}…`;
-  };
-
-  const normalizedQuery = $derived(query.trim());
-  const metaTitle = $derived(
-    normalizedQuery ? `${SITE_NAME} - ${truncate(normalizedQuery)}` : SITE_NAME,
+  const meta = $derived(
+    searchMeta(search.query, { title: SITE_NAME, description: DEFAULT_DESCRIPTION }),
   );
-  const metaDescription = $derived(
-    normalizedQuery
-      ? `Resultados para "${truncate(normalizedQuery, 60)}" no ${SITE_NAME}.`
-      : DEFAULT_DESCRIPTION,
-  );
-
-  function snapshotRequest(): Required<SearchContractsRequest> {
-    return {
-      query,
-      sort: $state.snapshot(sort),
-      page,
-      filters: $state.snapshot(filters),
-    };
-  }
-
-  // Keep local mutable state synced with readonly `page.data`.
-  $effect(() => {
-    searchResults = data.searchResponse;
-    statistics = data.statisticsResponse;
-    rateLimited = data.rateLimited;
-    error = data.error;
-
-    const request = data.searchRequest;
-    const incomingSearch = buildSearchParams(request).toString();
-
-    // `load` reruns both for the navigations we dispatch below and for external ones. Adopting the
-    // incoming request unconditionally would throw away whatever the user changed while the request
-    // was in flight, so only external navigations are allowed to overwrite the inputs.
-    if (incomingSearch !== lastNavigatedSearch) {
-      lastNavigatedSearch = incomingSearch;
-      query = request.query;
-      sort = request.sort;
-      page = request.page;
-      filters = request.filters;
-    }
-
-    // The inputs may already have moved past these results, in which case a navigation is queued.
-    loading = untrack(() => buildSearchParams(snapshotRequest()).toString()) !== incomingSearch;
-  });
-
-  afterNavigate(() => {
-    if (pendingScrollToTop) {
-      pendingScrollToTop = false;
-      const el = document.querySelector("[data-change-page-scroll-target]") as HTMLElement | null;
-      if (el) {
-        const top = el.getBoundingClientRect().top + window.scrollY - 10;
-        window.scrollTo({ top, behavior: "smooth" });
-      }
-    }
-  });
-
-  // User edits update URL; URL updates rerun `load`, which refreshes `page.data`.
-  $effect(() => {
-    query;
-    sort.field;
-    sort.direction;
-    page;
-    filters.minId;
-    filters.maxId;
-    filters.startPublicationDate;
-    filters.endPublicationDate;
-    filters.startSigningDate;
-    filters.endSigningDate;
-    filters.contracted;
-    filters.contracting;
-    filters.minPrice;
-    filters.maxPrice;
-    filters.contractTypes;
-    filters.procedureTypes;
-    filters.cpvs;
-    filters.locations;
-
-    if (buildSearchParams(snapshotRequest()).toString() === lastNavigatedSearch) {
-      return;
-    }
-
-    navigationTimeout = setTimeout(async () => {
-      const latestSearch = buildSearchParams(snapshotRequest()).toString();
-
-      if (latestSearch === lastNavigatedSearch) return;
-
-      loading = true;
-      lastNavigatedSearch = latestSearch;
-
-      try {
-        await goto(latestSearch ? `?${latestSearch}` : "/", {
-          replaceState: true,
-          keepFocus: true,
-          noScroll: true,
-        });
-        loading =
-          buildSearchParams(snapshotRequest()).toString() !==
-          buildSearchParams(data.searchRequest).toString();
-      } catch (navigationError) {
-        if (lastNavigatedSearch !== latestSearch) return;
-        loading = false;
-        // Back to the params still in the URL, otherwise retrying the same search is a no-op.
-        lastNavigatedSearch = buildSearchParams(data.searchRequest).toString();
-        console.error("Navigation error:", navigationError);
-      }
-    }, 250);
-
-    // Also drops the timer when leaving the page, so a navigation queued moments before clicking a
-    // contract does not pull the user back here.
-    return () => {
-      if (navigationTimeout) clearTimeout(navigationTimeout);
-    };
-  });
-
-  // Keep page inside available bounds from latest results.
-  $effect(() => {
-    if (searchResults.totalPages > 0 && page > searchResults.totalPages) {
-      page = searchResults.totalPages;
-    }
-    if (page < 1) {
-      page = 1;
-    }
-  });
 </script>
 
-<HeadMeta title={metaTitle} description={metaDescription} />
+<HeadMeta {...meta} />
 
 <div class="space-y-4">
   <div class="space-y-2.5">
@@ -189,13 +36,16 @@
       <div class="text-2xl font-semibold">
         Procura por contratos públicos celebrados em Portugal
       </div>
-      <Insights {statistics} />
+      <Insights statistics={data.statisticsResponse} />
     </div>
-    <Search bind:searchTerm={query} />
+    <Search
+      bind:searchTerm={search.query}
+      placeholder="Procura contratos pela sua descrição, identificador ou entidades..."
+      mobilePlaceholder="Procura contratos pela sua descrição..." />
 
     <div class="flex flex-wrap justify-between gap-y-0.5">
       <div class="flex flex-wrap gap-2">
-        <SortDropdown bind:sortBy={sort} />
+        <SortDropdown bind:sortBy={search.request.sort} />
         <FiltersDropdown bind:filtersOpen {activeFiltersCount} />
       </div>
     </div>
@@ -203,38 +53,25 @@
     {#if filtersOpen}
       <div transition:slide={{ duration: 200 }}>
         <div transition:blur={{ duration: 200 }}>
-          <FiltersComponent bind:filters {activeFiltersCount} bind:filtersOpen />
+          <FiltersComponent
+            bind:filters={search.request.filters}
+            {activeFiltersCount}
+            bind:filtersOpen />
         </div>
       </div>
     {/if}
 
-    <div data-change-page-scroll-target></div>
-
-    <ContractsFound {loading} {searchResults} />
+    <SearchSummary
+      result={data.searchResult}
+      loading={search.loading}
+      totalLabel={{ one: "contrato encontrado", other: "contratos encontrados" }} />
   </div>
-
-  {#if rateLimited}
-    <SlowDown />
-  {:else if error}
-    <ErrorDisplay message={error} />
-  {:else}
-    {#if searchResults.totalPages > 1}
-      <ContractPagination
-        bind:page
-        total={searchResults.total}
-        hitsPerPage={searchResults.hitsPerPage} />
-    {/if}
-
-    {#each searchResults.hits as contract (contract.id)}
-      <div in:fade={{ duration: 150 }}>
-        <ContractCard {contract} />
-      </div>
-    {/each}
-
-    <ContractPagination
-      bind:page
-      total={searchResults.total}
-      hitsPerPage={searchResults.hitsPerPage}
-      onPageChange={() => (pendingScrollToTop = true)} />
-  {/if}
+  <SearchResults
+    class="scroll-mt-2.5 space-y-4"
+    result={data.searchResult}
+    bind:page={search.request.page}>
+    {#snippet children(contract)}
+      <ContractCard {contract} />
+    {/snippet}
+  </SearchResults>
 </div>

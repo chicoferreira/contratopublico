@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { buildSearchUrl } from "$lib";
+  import { buildContractSearchUrl } from "$lib/search-params";
   import EntityName from "$lib/components/EntityName.svelte";
   import NifPopover from "$lib/components/NifPopover.svelte";
   import type {
@@ -12,7 +12,7 @@
   import { formatMetric } from "./statistics";
   import { ArrowRight, Building, BuildingComplex, ChevronDown } from "@lucide/svelte";
   import { blur, slide } from "svelte/transition";
-  import EntityAttributes from "./EntityAttributes.svelte";
+  import EntityAttributes from "$lib/components/EntityAttributes.svelte";
   import EntityGridCard from "./EntityGridCard.svelte";
   import MetricTabs from "./MetricTabs.svelte";
 
@@ -68,7 +68,7 @@
         <span class="text-muted-foreground">· {share(row[metric])}</span>
       </span>
       <a
-        href={buildSearchUrl({ [role]: entityId, [otherRole]: row.id })}
+        href={buildContractSearchUrl({ [role]: entityId, [otherRole]: row.id })}
         class="text-muted-foreground hover:text-foreground flex items-center gap-0.5 text-xs hover:underline">
         Ver contratos
         <ArrowRight class="size-3" />
