@@ -8,7 +8,7 @@
   import { Tooltip } from "bits-ui";
   import type { Snippet } from "svelte";
   import { blur, slide } from "svelte/transition";
-  import EntityCard from "./EntityCard.svelte";
+  import EntityGridCard from "./EntityGridCard.svelte";
   import MetricTabs from "./MetricTabs.svelte";
 
   const {
@@ -49,7 +49,7 @@
   </div>
 {/snippet}
 
-<EntityCard {title} icon={Icon}>
+<EntityGridCard {title} icon={Icon}>
   {#snippet info()}
     {#if rowsTotal > total[metric]}
       <Popover>
@@ -125,4 +125,4 @@
       </button>
     {/if}
   </div>
-</EntityCard>
+</EntityGridCard>

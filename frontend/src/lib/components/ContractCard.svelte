@@ -1,8 +1,9 @@
 <script lang="ts">
   import { type SearchableContract, type SearchedContract } from "$lib/types/api";
-  import { Building, CalendarDays, Signature, FileText, ExternalLink } from "@lucide/svelte";
+  import { Building, CalendarDays, Signature, FileText } from "@lucide/svelte";
   import ContractCardInfoRow from "./ContractCardInfoRow.svelte";
   import Highlighted from "./Highlighted.svelte";
+  import SearchCardTitle from "./SearchCardTitle.svelte";
   import ContractProcedureTypeBadge from "./ContractProcedureTypeBadge.svelte";
   import ContractTypeBadge from "./ContractTypeBadge.svelte";
   import ContractPrice from "./ContractPrice.svelte";
@@ -46,18 +47,11 @@
 <div class="bg-card space-y-3 rounded-md border px-6 py-5">
   <div class="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
     <div class="space-y-1">
-      <a
-        class="text-base-content group block min-w-0 text-lg leading-tight font-semibold text-pretty"
+      <SearchCardTitle
         href={"/contract/" + contract.id}
-        title={`Ver detalhes do contrato #${contract.id}`}
-        aria-label={`Ver detalhes do contrato #${contract.id}`}>
-        <Highlighted
-          class="min-w-0 group-hover:underline"
-          {...renderHighlightedField("objectBriefDescription")} />
-        <ExternalLink
-          aria-hidden="true"
-          class="text-muted-foreground/80 group-hover:text-primary inline h-4 w-4 align-[-0.125em] transition-colors" />
-      </a>
+        label={`Ver detalhes do contrato #${contract.id}`}>
+        <Highlighted {...renderHighlightedField("objectBriefDescription")} />
+      </SearchCardTitle>
       <div class="flex flex-wrap items-start gap-x-2 gap-y-1">
         {#if contract.procedureType}
           <ContractProcedureTypeBadge
