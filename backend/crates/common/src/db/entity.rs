@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, types::Json};
 
 use crate::{
-    ContractEntity, ContractSource, ContractType, ProcedureType,
+    ContractEntity, ContractSource, ContractType, ProcedureType, SearchableEntity,
     db::{ContractDatabase, ContractRole, column},
 };
 
@@ -108,6 +108,18 @@ pub struct EntityTypeStatistic<T> {
 }
 
 impl ContractDatabase {
+    /// Omits entities that no longer have contracts so the indexer can remove them.
+    pub async fn get_searchable_entities(
+        &self,
+        ids: &[String],
+    ) -> sqlx::Result<Vec<SearchableEntity>> {
+        let entities = sqlx::query_file_scalar!("queries/get_searchable_entities.sql", ids)
+            .fetch_all(&self.pool)
+            .await?;
+
+        Ok(entities.into_iter().map(|entity| entity.0).collect())
+    }
+
     pub async fn get_entity(&self, id: &str) -> sqlx::Result<Option<Entity>> {
         let entity = sqlx::query_file_scalar!("queries/get_entity.sql", id)
             .fetch_optional(&self.pool)
@@ -184,7 +196,8 @@ mod tests {
     use sqlx::PgPool;
 
     use crate::{
-        Contract, ContractEntity, ContractSource, ContractType, Currency, Entity, ProcedureType,
+        Contract, ContractEntity, ContractSource, ContractType, Currency, Entity, EntityStatistic,
+        ProcedureType,
         db::{ContractDatabase, ContractRole},
     };
 
@@ -282,6 +295,10 @@ mod tests {
     async fn assert_entity_statistics_match_recompute(db: &ContractDatabase) -> sqlx::Result<()> {
         let expected_by_table = [
             (
+                "entity_totals",
+                "SELECT entity_id, role, count(*), sum(price) FROM entities GROUP BY 1, 2",
+            ),
+            (
                 "entity_daily",
                 "SELECT entity_id, role, publication_date, count(*), sum(price) FROM entities GROUP BY 1, 2, 3",
             ),
@@ -359,6 +376,80 @@ mod tests {
         db.delete_all_contracts().await?;
         assert_entity_statistics_match_recompute(&db).await?;
 
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn searchable_entities_reflect_current_contracts(pg_pool: PgPool) -> sqlx::Result<()> {
+        let db = ContractDatabase::new(pg_pool);
+        let mut latest = contracted("A").name("Alpha");
+        latest.region = Some("Lisboa".into());
+        insert(
+            &db,
+            [
+                contract(1, 1, 100, contracting("A").name("Beta"), contracted("B")),
+                contract(2, 1, 200, contracting("A").name("Zulu"), contracted("C")),
+                contract(3, 2, 300, contracting("A").name("Zulu"), contracted("C")),
+                contract(4, 3, 0, contracting("C"), latest),
+            ],
+        )
+        .await?;
+
+        let ids = ["A".to_string(), "B".to_string()];
+        let mut entities = db.get_searchable_entities(&ids).await?;
+        entities.sort_by(|a, b| a.id.cmp(&b.id));
+        let [a, b] = entities.as_slice() else {
+            panic!("expected A and B")
+        };
+        assert_eq!(a.id, "A");
+        assert_eq!(a.name, "Zulu");
+        assert_eq!(a.other_names, ["Alpha", "Beta"]);
+        assert_eq!(a.region.as_deref(), Some("Lisboa"));
+        assert_eq!(
+            a.contracting,
+            Some(EntityStatistic {
+                count: 3,
+                amount: Currency(600)
+            })
+        );
+        assert_eq!(
+            a.contracted,
+            Some(EntityStatistic {
+                count: 1,
+                amount: Currency(0)
+            })
+        );
+        assert_eq!(
+            a.total,
+            EntityStatistic {
+                count: 4,
+                amount: Currency(600)
+            }
+        );
+        assert_eq!(b.id, "B");
+        assert!(b.other_names.is_empty());
+        assert!(b.contracting.is_none());
+        assert_eq!(
+            b.contracted,
+            Some(EntityStatistic {
+                count: 1,
+                amount: Currency(100)
+            })
+        );
+
+        db.delete_contracts(&[1, 3]).await?;
+        let entities = db.get_searchable_entities(&ids).await?;
+        assert_eq!(entities.len(), 1);
+        assert_eq!(entities[0].id, "A");
+        assert_eq!(entities[0].name, "Alpha");
+        assert_eq!(entities[0].other_names, ["Zulu"]);
+        assert_eq!(
+            entities[0].contracting,
+            Some(EntityStatistic {
+                count: 1,
+                amount: Currency(200)
+            })
+        );
         Ok(())
     }
 

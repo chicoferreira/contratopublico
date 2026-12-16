@@ -239,6 +239,29 @@ impl From<ExecutionPlace> for DetailedExecutionPlace {
     }
 }
 
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchableEntity {
+    pub id: String,
+    pub name: String,
+    pub other_names: Vec<String>,
+    pub nif: Option<String>,
+    pub country: Option<String>,
+    pub region: Option<String>,
+    pub entity_type: Option<String>,
+    pub activity: Option<String>,
+    pub sme: Option<bool>,
+    pub contracting: Option<EntityStatistic>,
+    pub contracted: Option<EntityStatistic>,
+    pub total: EntityStatistic,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+pub struct EntityStatistic {
+    pub count: i64,
+    pub amount: Currency,
+}
+
 /// The contract struct that will be saved in meilisearch
 /// with only important parameters for faster search
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
