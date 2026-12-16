@@ -9,7 +9,7 @@
   import { formatDate, formatMoneyRounded, formatNumber } from "$lib/utils";
   import { ArrowRight, Building, FileText, Search } from "@lucide/svelte";
   import { blur } from "svelte/transition";
-  import EntityCard from "./EntityCard.svelte";
+  import EntityGridCard from "./EntityGridCard.svelte";
 
   const {
     biggestContracts,
@@ -32,7 +32,7 @@
   );
 </script>
 
-<EntityCard title="Contratos" icon={FileText}>
+<EntityGridCard title="Contratos" icon={FileText}>
   {#snippet actions()}
     <Tabs.Root bind:value={sort}>
       <Tabs.List>
@@ -98,4 +98,4 @@
     {count === 1 ? "Ver contrato" : `Ver todos os ${formatNumber(count)} contratos`} na pesquisa
     <ArrowRight />
   </Button>
-</EntityCard>
+</EntityGridCard>

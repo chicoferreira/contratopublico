@@ -25,7 +25,7 @@
   } from "layerchart";
   import { cubicInOut, cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
-  import EntityCard from "./EntityCard.svelte";
+  import EntityGridCard from "./EntityGridCard.svelte";
   import MetricTabs from "./MetricTabs.svelte";
 
   type View = { unit: "years" | "months" | "days"; start: CalendarDate; end: CalendarDate };
@@ -145,7 +145,7 @@
   <Breadcrumb.Separator />
 {/snippet}
 
-<EntityCard title="Evolução" icon={ChartColumn}>
+<EntityGridCard title="Evolução" icon={ChartColumn}>
   {#snippet subtitle()}
     <div class="grid text-sm">
       {#if view.unit === "years"}
@@ -231,4 +231,4 @@
       {/snippet}
     </BarChart>
   </Chart.Container>
-</EntityCard>
+</EntityGridCard>

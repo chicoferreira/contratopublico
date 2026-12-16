@@ -13,7 +13,7 @@
   import { ArrowRight, Building, BuildingComplex, ChevronDown } from "@lucide/svelte";
   import { blur, slide } from "svelte/transition";
   import EntityAttributes from "./EntityAttributes.svelte";
-  import EntityCard from "./EntityCard.svelte";
+  import EntityGridCard from "./EntityGridCard.svelte";
   import MetricTabs from "./MetricTabs.svelte";
 
   const {
@@ -77,7 +77,7 @@
   </div>
 {/snippet}
 
-<EntityCard {title} icon={BuildingComplex}>
+<EntityGridCard {title} icon={BuildingComplex}>
   {#snippet actions()}
     <MetricTabs bind:value={metric} />
   {/snippet}
@@ -124,4 +124,4 @@
       </button>
     {/if}
   </div>
-</EntityCard>
+</EntityGridCard>
