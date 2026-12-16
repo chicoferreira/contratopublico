@@ -2,7 +2,10 @@ use std::{sync::Arc, time::Duration};
 
 use meilisearch_sdk::{client::Client, indexes::Index, task_info::TaskInfo};
 
-use crate::{Contract, SearchableContract};
+use crate::{Contract, SearchableContract, SearchableEntity};
+
+type MeilisearchError = meilisearch_sdk::errors::Error;
+type MeiliResult<T> = Result<T, MeilisearchError>;
 
 #[derive(clap::Parser)]
 pub struct MeilisearchConfig {
@@ -13,7 +16,7 @@ pub struct MeilisearchConfig {
 }
 
 impl MeilisearchConfig {
-    pub fn create_client(&self) -> Result<Client, meilisearch_sdk::errors::Error> {
+    pub fn create_client(&self) -> MeiliResult<Client> {
         meilisearch_sdk::client::Client::new(
             self.meilisearch_url.clone(),
             self.meilisearch_api_key.clone(),
@@ -26,10 +29,8 @@ pub struct SearchDatabase {
     client: Arc<Client>,
 }
 
-type MeilisearchError = meilisearch_sdk::errors::Error;
-
 impl SearchDatabase {
-    pub fn new_from_config(config: MeilisearchConfig) -> Result<Self, MeilisearchError> {
+    pub fn new_from_config(config: MeilisearchConfig) -> MeiliResult<Self> {
         Ok(Self::new(config.create_client()?))
     }
 
@@ -39,45 +40,53 @@ impl SearchDatabase {
         }
     }
 
-    pub fn index(&self) -> Index {
+    pub fn contracts_index(&self) -> Index {
         self.client.index("contracts")
     }
 
-    pub async fn save_contracts(
-        &self,
-        contracts: Vec<Contract>,
-    ) -> Result<TaskInfo, MeilisearchError> {
+    pub fn entities_index(&self) -> Index {
+        self.client.index("entities")
+    }
+
+    pub async fn save_contracts(&self, contracts: Vec<Contract>) -> MeiliResult<TaskInfo> {
         let contracts: Vec<SearchableContract> = contracts.into_iter().map(Into::into).collect();
-
-        self.index().add_documents(&contracts, Some("id")).await
+        let index = self.contracts_index();
+        index.add_documents(&contracts, Some("id")).await
     }
 
-    pub async fn delete_contracts(&self, ids: &[i64]) -> Result<TaskInfo, MeilisearchError> {
-        self.index().delete_documents(ids).await
+    pub async fn delete_contracts(&self, ids: &[i64]) -> MeiliResult<TaskInfo> {
+        self.contracts_index().delete_documents(ids).await
     }
 
-    pub async fn delete_all_contracts(&self) -> Result<TaskInfo, MeilisearchError> {
-        self.index().delete_all_documents().await
+    pub async fn save_entities(&self, entities: &[SearchableEntity]) -> MeiliResult<TaskInfo> {
+        let index = self.entities_index();
+        index.add_documents(entities, Some("id")).await
+    }
+
+    pub async fn delete_entities(&self, ids: &[&str]) -> MeiliResult<TaskInfo> {
+        self.entities_index().delete_documents(ids).await
+    }
+
+    pub async fn clear_indexes(&self, timeout: Duration) -> MeiliResult<()> {
+        let contract_task = self.contracts_index().delete_all_documents().await?;
+        let entity_task = self.entities_index().delete_all_documents().await?;
+
+        self.wait_for_success(contract_task, timeout).await?;
+        self.wait_for_success(entity_task, timeout).await?;
+
+        Ok(())
     }
 
     /// Waits for the task to finish, and returns its error if it failed.
-    pub async fn wait_for_success(
-        &self,
-        task: TaskInfo,
-        timeout: Duration,
-    ) -> Result<(), MeilisearchError> {
-        let task = task
-            .wait_for_completion(&self.client, None, Some(timeout))
-            .await?;
+    async fn wait_for_success(&self, task: TaskInfo, timeout: Duration) -> MeiliResult<()> {
+        let client = &self.client;
+        let timeout = Some(timeout);
+        let task = task.wait_for_completion(client, None, timeout).await?;
 
         if task.is_failure() {
             return Err(task.unwrap_failure().into());
         }
 
         Ok(())
-    }
-
-    pub fn client(&self) -> &Client {
-        &self.client
     }
 }
