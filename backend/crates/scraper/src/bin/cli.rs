@@ -47,8 +47,7 @@ enum Command {
         #[arg(long, env, default_value = DEFAULT_USER_AGENT)]
         base_gov_user_agent: String,
     },
-    /// Deletes every joined contract and clears the search index, then queues every contract to be
-    /// joined again. Use this to regenerate the contracts and the search index.
+    /// Deletes every joined contract and clears both search indexes, then queues every contract to be joined again.
     Rejoin {
         #[command(flatten)]
         postgres_config: PostgresConfig,
@@ -110,10 +109,8 @@ async fn main() -> anyhow::Result<()> {
             let raw_contract_db = RawContractDatabase::new(pool);
             let search_db = SearchDatabase::new_from_config(meilisearch_config)?;
 
-            let task = search_db.delete_all_contracts().await?;
-            let timeout = Duration::from_mins(30);
-            search_db.wait_for_success(task, timeout).await?;
-            info!("Cleared the search index");
+            search_db.clear_indexes(Duration::from_mins(30)).await?;
+            info!("Cleared the contract and entity search indexes");
 
             contract_db.delete_all_contracts().await?;
             info!("Deleted every contract");

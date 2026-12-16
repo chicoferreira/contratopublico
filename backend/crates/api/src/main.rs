@@ -89,10 +89,8 @@ async fn main() -> anyhow::Result<()> {
     let contract_db = ContractDatabase::new(pool.clone());
 
     let app_state = AppState::new(search_db.clone(), contract_db.clone());
-    app_state
-        .prepare_settings()
-        .await
-        .context("Failed to prepare indexes")?;
+    app_state.configure_contracts_index().await?;
+    app_state.configure_entities_index().await?;
 
     let raw_contract_db = RawContractDatabase::new(pool.clone());
     if !args.no_scraper {

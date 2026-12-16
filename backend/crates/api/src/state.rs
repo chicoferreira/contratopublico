@@ -14,6 +14,15 @@ use serde::Serialize;
 
 use crate::{error::AppResult, filter::Filters, sort::SortField};
 
+const RANKING_RULES: [&str; 6] = [
+    "words",
+    "typo",
+    "proximity",
+    "sort",
+    "attribute",
+    "exactness",
+];
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchResponse {
@@ -100,8 +109,8 @@ impl AppState {
         Ok(())
     }
 
-    pub async fn prepare_settings(&self) -> anyhow::Result<()> {
-        let contracts_index = self.search_database.index();
+    pub async fn configure_contracts_index(&self) -> anyhow::Result<()> {
+        let contracts_index = self.search_database.contracts_index();
 
         let settings = Settings::new()
             .with_searchable_attributes([
@@ -132,24 +141,39 @@ impl AppState {
                 // this is not recommended by meilisearch docs but it is having good performance for now and it is essential for UX
                 max_total_hits: 3000000,
             })
-            .with_ranking_rules([
-                "words",
-                "typo",
-                "proximity",
-                "sort",
-                "attribute",
-                "exactness",
-            ]);
+            .with_ranking_rules(RANKING_RULES);
 
         contracts_index
             .set_settings(&settings)
             .await
-            .context("Failed to set settings")?;
+            .context("Failed to configure the contracts index")?;
 
         contracts_index
             .set_facet_search(false)
             .await
-            .context("Failed to disable facet search")?;
+            .context("Failed to disable facet search for the contracts index")?;
+
+        Ok(())
+    }
+
+    pub async fn configure_entities_index(&self) -> anyhow::Result<()> {
+        let entities_index = self.search_database.entities_index();
+        let settings = Settings::new()
+            .with_searchable_attributes(["name", "nif", "otherNames"])
+            .with_pagination(PaginationSetting {
+                max_total_hits: 1000000,
+            })
+            .with_ranking_rules(RANKING_RULES);
+
+        entities_index
+            .set_settings(&settings)
+            .await
+            .context("Failed to configure the entities index")?;
+
+        entities_index
+            .set_facet_search(false)
+            .await
+            .context("Failed to disable facet search for the entities index")?;
 
         Ok(())
     }
@@ -167,7 +191,7 @@ impl AppState {
 
         let results = self
             .search_database
-            .index()
+            .contracts_index()
             .search()
             .with_query(query)
             .with_array_filter(filters_ref)
