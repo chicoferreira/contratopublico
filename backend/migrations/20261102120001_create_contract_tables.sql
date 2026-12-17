@@ -82,8 +82,7 @@ CREATE TABLE contract_entities (
     description TEXT NOT NULL,
     portal_id BIGINT,
     source contract_source NOT NULL,
-    country TEXT,
-    region TEXT,
+    location TEXT,
     entity_type TEXT,
     activity TEXT,
     sme BOOLEAN,
@@ -248,10 +247,10 @@ BEGIN
 
     DELETE FROM entity_details WHERE entity_id = ANY(ARRAY(SELECT entity_id FROM changed));
 
-    INSERT INTO entity_details (entity_id, contract_id, nif, country, region, entity_type, activity, sme)
+    INSERT INTO entity_details (entity_id, contract_id, nif, location, entity_type, activity, sme)
     SELECT best.*
     FROM (SELECT DISTINCT entity_id FROM changed) AS c, LATERAL (
-        SELECT entity_id, contract_id, nif, country, region, entity_type, activity, sme
+        SELECT entity_id, contract_id, nif, location, entity_type, activity, sme
         FROM contract_entities e
         WHERE e.entity_id = c.entity_id
         ORDER BY source = 'base_api' DESC, publication_date DESC, contract_id DESC
@@ -285,8 +284,7 @@ CREATE TABLE entity_details (
     entity_id TEXT PRIMARY KEY,
     contract_id BIGINT NOT NULL,
     nif TEXT,
-    country TEXT,
-    region TEXT,
+    location TEXT,
     entity_type TEXT,
     activity TEXT,
     sme BOOLEAN

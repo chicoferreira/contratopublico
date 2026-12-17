@@ -193,7 +193,14 @@ impl AppState {
     pub async fn configure_entities_index(&self) -> anyhow::Result<()> {
         let entities_index = self.search_database.entities_index();
         let settings = Settings::new()
-            .with_searchable_attributes(["name", "nif", "otherNames"])
+            .with_searchable_attributes([
+                "name",
+                "nif",
+                "otherNames",
+                "location",
+                "entityType",
+                "activity",
+            ])
             .with_sortable_attributes(EntitySortField::SORTABLE_ATTRIBUTES)
             .with_pagination(PaginationSetting {
                 max_total_hits: 1000000,

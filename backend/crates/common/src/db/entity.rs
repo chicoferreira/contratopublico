@@ -12,8 +12,7 @@ use crate::{
 pub struct Entity {
     pub name: String,
     pub nif: Option<String>,
-    pub country: Option<String>,
-    pub region: Option<String>,
+    pub location: Option<String>,
     pub entity_type: Option<String>,
     pub activity: Option<String>,
     pub sme: Option<bool>,
@@ -72,8 +71,7 @@ pub struct EntityCounterpartyStatistic {
     pub id: String,
     pub nif: Option<String>,
     pub name: String,
-    pub country: Option<String>,
-    pub region: Option<String>,
+    pub location: Option<String>,
     pub entity_type: Option<String>,
     pub activity: Option<String>,
     pub sme: Option<bool>,
@@ -156,19 +154,19 @@ pub(crate) async fn insert_contract_entities_batch(
         r#"
         INSERT INTO contract_entities (
             contract_id, role, entity_id, nif, description, portal_id,
-            source, country, region, entity_type, activity, sme,
+            source, location, entity_type, activity, sme,
             publication_date, price, contract_types, procedure_type
         )
         SELECT
             e.contract_id, e.role, e.entity_id, e.nif, e.description, e.portal_id,
-            e.source, e.country, e.region, e.entity_type, e.activity, e.sme,
+            e.source, e.location, e.entity_type, e.activity, e.sme,
             c.publication_date, c.initial_contractual_price, c.contract_types, c.procedure_type
         FROM UNNEST(
             $1::bigint[], $2::contract_role[], $3::text[], $4::text[], $5::text[], $6::bigint[],
-            $7::contract_source[], $8::text[], $9::text[], $10::text[], $11::text[], $12::bool[]
+            $7::contract_source[], $8::text[], $9::text[], $10::text[], $11::bool[]
         ) AS e (
             contract_id, role, entity_id, nif, description, portal_id,
-            source, country, region, entity_type, activity, sme
+            source, location, entity_type, activity, sme
         )
         JOIN contracts c ON c.id = e.contract_id
         "#,
@@ -179,8 +177,7 @@ pub(crate) async fn insert_contract_entities_batch(
         &column(entities, |e| e.entity.description.as_str()) as &[&str],
         &column(entities, |e| e.portal_id.map(|id| id as i64)) as &[Option<i64>],
         &column(entities, |e| e.source) as &[ContractSource],
-        &column(entities, |e| e.country.map(|country| country.label())) as &[Option<&str>],
-        &column(entities, |e| e.region.as_deref()) as &[Option<&str>],
+        &column(entities, |e| e.location.as_deref()) as &[Option<&str>],
         &column(entities, |e| e.entity_type.as_deref()) as &[Option<&str>],
         &column(entities, |e| e.activity.as_deref()) as &[Option<&str>],
         &column(entities, |e| e.sme) as &[Option<bool>],
@@ -218,8 +215,7 @@ mod tests {
             },
             portal_id: None,
             source: ContractSource::BaseApi,
-            country: None,
-            region: None,
+            location: None,
             entity_type: None,
             activity: None,
             sme: None,
@@ -383,7 +379,7 @@ mod tests {
     async fn searchable_entities_reflect_current_contracts(pg_pool: PgPool) -> sqlx::Result<()> {
         let db = ContractDatabase::new(pg_pool);
         let mut latest = contracted("A").name("Alpha");
-        latest.region = Some("Lisboa".into());
+        latest.location = Some("Lisboa, Portugal".into());
         insert(
             &db,
             [
@@ -404,7 +400,7 @@ mod tests {
         assert_eq!(a.id, "A");
         assert_eq!(a.name, "Zulu");
         assert_eq!(a.other_names, ["Alpha", "Beta"]);
-        assert_eq!(a.region.as_deref(), Some("Lisboa"));
+        assert_eq!(a.location.as_deref(), Some("Lisboa, Portugal"));
         assert_eq!(
             a.contracting,
             Some(EntityStatistic {

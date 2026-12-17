@@ -529,8 +529,7 @@ fn api_contract_entities(
                 ),
                 portal_id: None,
                 source: ContractSource::BaseApi,
-                country: parse_api_country(&entity.country_code)?,
-                region: entity.nuts_description.as_ref().and_then(Text::non_empty),
+                location: api_entity_location(&entity.nuts_description, &entity.country_code)?,
                 entity_type: entity.entity_type.as_ref().and_then(Text::non_empty),
                 activity: entity.activity.as_ref().and_then(Text::non_empty),
                 sme: Some(entity.sme.as_deref() == Some("Sim")),
@@ -556,8 +555,7 @@ fn portal_contract_entities(
             entity: portal_entity(entity),
             portal_id: Some(entity.id),
             source: ContractSource::BasePortal,
-            country: None,
-            region: None,
+            location: None,
             entity_type: None,
             activity: None,
             sme: None,
@@ -643,6 +641,18 @@ fn portal_entity(entity: &BasePortalEntity) -> Entity {
         nif: clean_nif(&entity.nif),
         description: entity.description.to_string(),
     }
+}
+
+fn api_entity_location(
+    region: &Option<Text>,
+    country_code: &Option<Text>,
+) -> anyhow::Result<Option<String>> {
+    let region = region.as_ref().and_then(Text::non_empty);
+    let country = parse_api_country(country_code)?.map(Country::label);
+    Ok(match (region, country) {
+        (Some(region), Some(country)) => Some(format!("{region}, {country}")),
+        (region, country) => region.or(country.map(str::to_string)),
+    })
 }
 
 fn parse_api_country(code: &Option<Text>) -> anyhow::Result<Option<Country>> {
@@ -868,8 +878,7 @@ mod tests {
             entity: api_entity(nif, ""),
             portal_id: None,
             source: ContractSource::BaseApi,
-            country: None,
-            region: None,
+            location: None,
             entity_type: None,
             activity: None,
             sme: None,

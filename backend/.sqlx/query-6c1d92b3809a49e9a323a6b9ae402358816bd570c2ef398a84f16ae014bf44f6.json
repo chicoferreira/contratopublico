@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH names AS (\n    SELECT entity_id, array_agg(description ORDER BY count DESC, description) AS descriptions\n    FROM entity_names\n    WHERE entity_id = ANY($1)\n    GROUP BY entity_id\n)\nSELECT json_build_object(\n    'id', n.entity_id,\n    'name', n.descriptions[1],\n    'otherNames', n.descriptions[2:],\n    'nif', d.nif,\n    'location', d.location,\n    'entityType', d.entity_type,\n    'activity', d.activity,\n    'sme', d.sme,\n    'contracting', CASE WHEN contracting.count IS NOT NULL THEN\n        json_build_object('count', contracting.count, 'amount', contracting.amount)\n    END,\n    'contracted', CASE WHEN contracted.count IS NOT NULL THEN\n        json_build_object('count', contracted.count, 'amount', contracted.amount)\n    END,\n    'total', json_build_object(\n        'count', COALESCE(contracting.count, 0) + COALESCE(contracted.count, 0),\n        'amount', COALESCE(contracting.amount, 0) + COALESCE(contracted.amount, 0)\n    )\n) AS \"entity!: Json<SearchableEntity>\"\nFROM names n\nLEFT JOIN entity_details d ON d.entity_id = n.entity_id\nLEFT JOIN entity_totals contracting ON contracting.entity_id = n.entity_id AND contracting.role = 'contracting'\nLEFT JOIN entity_totals contracted ON contracted.entity_id = n.entity_id AND contracted.role = 'contracted'\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "entity!: Json<SearchableEntity>",
+        "type_info": "Json",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "6c1d92b3809a49e9a323a6b9ae402358816bd570c2ef398a84f16ae014bf44f6"
+}

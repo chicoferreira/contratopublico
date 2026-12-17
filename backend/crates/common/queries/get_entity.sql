@@ -55,8 +55,7 @@ listed_counterparties AS (
             ORDER BY n.count DESC, n.description
             LIMIT 1
         ),
-        'country', d.country,
-        'region', d.region,
+        'location', d.location,
         'entityType', d.entity_type,
         'activity', d.activity,
         'sme', d.sme,
@@ -137,8 +136,7 @@ roles AS (
 SELECT json_build_object(
     'name', name.description,
     'nif', d.nif,
-    'country', d.country,
-    'region', d.region,
+    'location', d.location,
     'entityType', d.entity_type,
     'activity', d.activity,
     'sme', d.sme,

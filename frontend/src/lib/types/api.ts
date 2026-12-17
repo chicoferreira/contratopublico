@@ -155,8 +155,7 @@ export interface SearchableEntity {
   name: string;
   otherNames: string[];
   nif: string | null;
-  country: string | null;
-  region: string | null;
+  location: string | null;
   entityType: string | null;
   activity: string | null;
   sme: boolean | null;
@@ -225,8 +224,7 @@ export interface MatchingRange {
 export interface EntityResponse {
   name: string;
   nif: string | null;
-  country: string | null;
-  region: string | null;
+  location: string | null;
   entityType: string | null;
   activity: string | null;
   sme: boolean | null;
@@ -267,8 +265,7 @@ export interface EntityCounterpartyStatistic extends EntityStatistic {
   id: string;
   nif: string | null;
   name: string;
-  country: string | null;
-  region: string | null;
+  location: string | null;
   entityType: string | null;
   activity: string | null;
   sme: boolean | null;

@@ -30,7 +30,7 @@
           NIF não divulgado
         {/if}
       </NifPopover>
-      <EntityAttributes {entity} compact />
+      <EntityAttributes {entity} compact matchingRanges={entity.matchingRanges} />
     </div>
   </div>
 
