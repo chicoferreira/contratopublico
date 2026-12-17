@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Card from "$lib/components/Card.svelte";
   import { cn } from "$lib/utils";
   import type { LucideIcon } from "@lucide/svelte";
   import type { Snippet } from "svelte";
@@ -22,7 +23,7 @@
   } = $props();
 </script>
 
-<div class={cn("bg-card space-y-4 rounded-lg border px-5 py-4 shadow-sm", className)}>
+<Card class={cn("space-y-4", className)}>
   <div class="flex flex-wrap items-center justify-between gap-2">
     <div class="space-y-1">
       <h2 class="flex items-center gap-2 font-semibold">
@@ -35,4 +36,4 @@
     {@render actions()}
   </div>
   {@render children()}
-</div>
+</Card>

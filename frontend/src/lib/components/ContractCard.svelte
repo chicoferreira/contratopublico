@@ -3,6 +3,7 @@
   import { Building, CalendarDays, Signature, FileText } from "@lucide/svelte";
   import ContractCardInfoRow from "./ContractCardInfoRow.svelte";
   import Highlighted from "./Highlighted.svelte";
+  import Card from "./Card.svelte";
   import SearchCardTitle from "./SearchCardTitle.svelte";
   import ContractProcedureTypeBadge from "./ContractProcedureTypeBadge.svelte";
   import ContractTypeBadge from "./ContractTypeBadge.svelte";
@@ -44,7 +45,7 @@
   {/each}
 {/snippet}
 
-<div class="bg-card space-y-3 rounded-md border px-6 py-5">
+<Card class="space-y-3">
   <div class="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
     <div class="space-y-1">
       <SearchCardTitle
@@ -132,4 +133,4 @@
       {/snippet}
     </ContractCardInfoRow>
   </div>
-</div>
+</Card>
