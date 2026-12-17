@@ -3,9 +3,9 @@
 </script>
 
 <ProsePage
-  title="Dados e Privacidade"
-  description="Política de privacidade e proteção de dados do Contrato Público.">
-  <h1>Política de Privacidade e Proteção de Dados</h1>
+  title="Termos e Privacidade"
+  description="Termos de utilização e política de privacidade do Contrato Público.">
+  <h1>Termos de Utilização e Política de Privacidade</h1>
 
   <p><em>Última atualização: Novembro de 2026</em></p>
 

@@ -4,35 +4,32 @@
 
   import { ModeWatcher } from "mode-watcher";
   import { NotebookText } from "@lucide/svelte";
-  import DarkModeToggle from "$lib/components/DarkModeToggle.svelte";
   import Footer from "$lib/components/Footer.svelte";
+  import HeaderMenu from "$lib/components/HeaderMenu.svelte";
+  import HeaderNav from "$lib/components/HeaderNav.svelte";
   import NewFeatureToast from "$lib/components/NewFeatureToast.svelte";
 </script>
 
-<ModeWatcher />
+<ModeWatcher synchronousModeChanges />
 
-<div class="bg-background flex min-h-screen flex-col">
-  <div class="bg-muted/60 border-y">
-    <div class="container mx-auto px-4 py-5">
-      <div class="flex justify-between">
-        <a
-          href="/"
-          class="flex cursor-pointer items-center gap-3 transition-opacity hover:opacity-80">
-          <NotebookText class="h-8 w-8" />
-          <h1 class="text-primary-background text-3xl font-semibold">Contrato Público</h1>
-        </a>
+<div class="flex min-h-screen flex-col">
+  <header class="bg-muted/60 border-y">
+    <div class="container mx-auto flex flex-wrap items-center gap-x-8 px-4">
+      <a href="/" class="flex items-center gap-2 py-4 transition-opacity hover:opacity-80 sm:py-5">
+        <NotebookText class="size-6" />
+        <h1 class="text-2xl font-semibold">Contrato Público</h1>
+      </a>
 
-        <DarkModeToggle />
+      <HeaderNav />
+
+      <div class="ml-auto">
+        <HeaderMenu />
       </div>
     </div>
-  </div>
+  </header>
 
-  <main class="flex-1">
-    <div class="container mx-auto">
-      <div class="px-4 py-5">
-        {@render children()}
-      </div>
-    </div>
+  <main class="container mx-auto flex-1 px-4 py-5">
+    {@render children()}
   </main>
 
   <Footer />
