@@ -9,6 +9,22 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-17",
+    announcement: "É agora possível pesquisar entidades.",
+    html: "É agora possível pesquisar entidades numa página semelhante à de pesquisa de contratos.",
+    refs: [{ issue: 99 }, { pr: 106 }],
+  },
+  {
+    date: "2026-12-17",
+    html: "O cabeçalho foi remodelado com ligações para a pesquisa de contratos e de entidades, e um menu com as restantes páginas.",
+    refs: [{ pr: 106 }],
+  },
+  {
+    date: "2026-12-17",
+    html: "Os botões de ordenação e dos filtros foram remodelados.",
+    refs: [{ pr: 106 }],
+  },
+  {
     date: "2026-12-12",
     html: "O filtro de entidades agora também aceita o seu identificador.",
     refs: [{ issue: 93 }],
