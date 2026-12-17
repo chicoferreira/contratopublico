@@ -3,7 +3,7 @@
 
   import Search from "$lib/components/Search.svelte";
   import ContractCard from "$lib/components/ContractCard.svelte";
-  import SortDropdown from "$lib/components/SortDropdown.svelte";
+  import ContractSortDropdown from "$lib/components/sort/ContractSortDropdown.svelte";
   import { blur, slide } from "svelte/transition";
   import FiltersComponent from "$lib/components/filter/FiltersComponent.svelte";
   import FiltersDropdown from "$lib/components/filter/FiltersDropdown.svelte";
@@ -45,8 +45,8 @@
 
     <div class="flex flex-wrap justify-between gap-y-0.5">
       <div class="flex flex-wrap gap-2">
-        <SortDropdown bind:sortBy={search.request.sort} />
-        <FiltersDropdown bind:filtersOpen {activeFiltersCount} />
+        <ContractSortDropdown bind:sortBy={search.request.sort} />
+        <FiltersDropdown bind:filtersOpen filters={search.request.filters} />
       </div>
     </div>
 
