@@ -23,12 +23,12 @@
 </script>
 
 {#if id}
-  <a href="/entity/{id}" {title} class={cn("font-medium break-words hover:underline", className)}>
+  <a href="/entity/{id}" {title} class={cn("font-medium wrap-anywhere hover:underline", className)}>
     <Highlighted content={name} ranges={nameRanges} {index} />
   </a>
 {:else}
   <Popover.Root>
-    <Popover.Trigger {title} class={cn("cursor-pointer font-medium break-words", className)}>
+    <Popover.Trigger {title} class={cn("cursor-pointer font-medium wrap-anywhere", className)}>
       <!-- make this button inlined in other texts -->
       {#snippet child({ props })}
         <span role="button" tabindex="0" {...props}>
