@@ -6,7 +6,7 @@
 </script>
 
 <a
-  class="text-base-content group block min-w-0 text-lg leading-tight font-semibold text-pretty"
+  class="text-base-content group block min-w-0 text-lg leading-tight font-semibold text-pretty wrap-anywhere"
   {href}
   title={label}
   aria-label={label}>
