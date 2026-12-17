@@ -14,7 +14,7 @@
 
 <Card class="grid items-center gap-x-8 gap-y-4 lg:grid-cols-[1fr_28rem] xl:grid-cols-[1fr_44rem]">
   <div class="min-w-0 space-y-1">
-    <header class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+    <header class="space-y-1">
       <h3>
         <SearchCardTitle href="/entity/{encodeURIComponent(entity.id)}">
           <Highlighted content={entity.name} ranges={entity.matchingRanges.name} />
