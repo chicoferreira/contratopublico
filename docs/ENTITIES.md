@@ -1,6 +1,6 @@
 # Entities
 
-This document explains how the entity pages work. It covers how we group the entities of different contracts into one page, and how we compute the page's statistics without it being slow.
+This document explains how the entity pages and the entity search work. It covers how we group the entities of different contracts into one page, how we compute the page's statistics without it being slow, and how we keep the search index up to date.
 
 Every entity has its own page, at `/entity/<id>`, with a summary of some statistics from its contracts. The page shows how many contracts the entity made and how much they were worth, over time and by contract type and procedure type. It also lists the entities it made contracts with, and its biggest and most recent contracts. Besides the statistics, it shows some of the entity's information, like its name, country, region, type and activity.
 
@@ -26,14 +26,15 @@ In the long run, we could improve the grouping by, for example, handling more va
 
 Now that we have a stable way to identify each entity, we can compute the statistics for its page. Computing the page's numbers on every visit would mean going through all the entity's contracts, which gets very slow very fast. So we compute them ahead of time, and keep them in these tables:
 
-| Table | Used for | Grouped by | Holds |
-| --- | --- | --- | --- |
-| `entity_daily` | contracts made per day | `entity_id`, `role`, `publication_date` | `count`, `amount` |
-| `entity_contract_types` | contracts per contract type | `entity_id`, `role`, each of `contract_types` | `count`, `amount` |
-| `entity_procedure_types` | contracts per procedure type | `entity_id`, `role`, `procedure_type` | `count`, `amount` |
-| `entity_counterparties` | who it made contracts with | `entity_id`, `role`, `counterparty_id` | `count`, `amount` |
-| `entity_names` | the most common names | `entity_id`, `description` | `count` |
-| `entity_portal_ids` | its pages on Portal BASE | `entity_id`, `portal_id` | `count` |
+| Table                    | Used for                     | Grouped by                                    | Holds             |
+| ------------------------ | ---------------------------- | --------------------------------------------- | ----------------- |
+| `entity_totals`          | all contracts per role       | `entity_id`, `role`                           | `count`, `amount` |
+| `entity_daily`           | contracts made per day       | `entity_id`, `role`, `publication_date`       | `count`, `amount` |
+| `entity_contract_types`  | contracts per contract type  | `entity_id`, `role`, each of `contract_types` | `count`, `amount` |
+| `entity_procedure_types` | contracts per procedure type | `entity_id`, `role`, `procedure_type`         | `count`, `amount` |
+| `entity_counterparties`  | who it made contracts with   | `entity_id`, `role`, `counterparty_id`        | `count`, `amount` |
+| `entity_names`           | the most common names        | `entity_id`, `description`                    | `count`           |
+| `entity_portal_ids`      | its pages on Portal BASE     | `entity_id`, `portal_id`                      | `count`           |
 
 `entity_daily` has one row for each day the entity made contracts, with how many it made that day and their total value. The frontend then groups them in months and years.
 
@@ -43,7 +44,7 @@ Now that we have a stable way to identify each entity, we can compute the statis
 
 `entity_names` counts how many contracts use each name of the entity, so the page can show the most common one. `entity_portal_ids` does the same for its Portal BASE ids, so the page can link to them.
 
-The first four tables also have separate rows for each role, so the page can show the statistics of each role separately.
+The first five tables have separate rows for each role, so the page can show the statistics of each role separately.
 
 Besides these, `entity_details` also keeps the facts about each entity, like its country, region and activity.
 
@@ -59,6 +60,32 @@ Besides the entity's id and role, the statistics need the contract's date, price
 
 ```mermaid
 flowchart LR
-    Join --> ContractEntities[(contract_entities)]
+    Joiner --> ContractEntities[(contract_entities)]
     ContractEntities -->|trigger| Statistics[(Statistics)]
 ```
+
+## Search
+
+Entities can also be searched at `/entity`, by name, NIF or any other name they appear with. This uses the Meilisearch `entities` index (see [Search indexing](ARCHITECTURE.md#search-indexing)), where each entity's document has its names, details and contract totals, built from the [statistics tables](#statistics).
+
+A document adds up every contract of the entity, so it can't be built from a single contract the way a contract's document is. It has to be built from the statistics after they're updated, and when a contract changes, the documents of all its entities have to be updated.
+
+So the trigger that updates the statistics also adds the id of every entity it touches to a `entity_index_queue` table.
+
+The joiner then empties the queue in batches. For each batch of ids, it builds the documents with [one query](../backend/crates/common/queries/get_searchable_entities.sql) and saves them to Meilisearch.
+
+```mermaid
+sequenceDiagram
+    participant Joiner
+    participant Postgres
+    participant Meilisearch
+    Joiner->>Postgres: Save the contracts
+    Note over Postgres: Triggers update the statistics<br/>and queue the affected entities
+    Joiner->>Postgres: Read the queued entities' statistics
+    Joiner->>Meilisearch: Save the entity documents
+    Joiner->>Postgres: Remove the entities from the queue
+```
+
+If the joiner stops halfway, the ids are still in the queue, and the next run picks them up.
+
+A `rejoin` clears the joined contracts, the statistics, the queue and both search indexes. The contracts are then joined again in batches, and the entities of each batch are added back to the index as it's saved.

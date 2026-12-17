@@ -5,7 +5,7 @@
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for the project layout, running locally, the CLI and the checks
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the data sources and the fetch, join and serve pipeline
 - [docs/CONCEPTS.md](docs/CONCEPTS.md) for the public procurement terms
-- [docs/ENTITIES.md](docs/ENTITIES.md) for entity grouping and statistics
+- [docs/ENTITIES.md](docs/ENTITIES.md) for entity grouping, statistics and search
 
 If `.local/AGENTS.local.md` exists, read it.
 

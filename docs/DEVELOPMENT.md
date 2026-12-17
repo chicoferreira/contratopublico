@@ -1,6 +1,6 @@
 # Development
 
-How to run [contratopublico.pt](https://contratopublico.pt/) locally. Also see [Architecture](ARCHITECTURE.md) and [AGENTS.md](../AGENTS.md) for more context.
+How to run [contratopublico.pt](https://contratopublico.pt/) locally. Read [Architecture](ARCHITECTURE.md) first for how the system fits together.
 
 ## Project layout
 
@@ -74,7 +74,7 @@ While `BASE_API_TOKEN` is set, the backend keeps them up to date, unless it runs
 From `backend/`, run with `cargo run --release --bin cli <command>`:
 
 - `sync-base-api` downloads every contract from the BASE API
-- `rejoin` deletes the joined contracts and the search index, then queues every contract to be joined again
+- `rejoin` deletes the joined contracts and clears the contract and entity search indexes, then queues every contract to be joined again
 - `fetch <id>` prints a contract from Portal BASE without saving it
 - `fetch-page <page>` prints a page of the Portal BASE contract list without saving it
 
