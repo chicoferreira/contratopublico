@@ -7,7 +7,10 @@
     $props();
 </script>
 
-<Badge variant="secondary" class="border-border h-6 max-w-full pr-1">
+<Badge
+  variant="secondary"
+  title={label}
+  class="border-border hover:bg-accent relative h-6 max-w-full cursor-default pr-1 transition-colors">
   {@render children()}
   <button
     type="button"

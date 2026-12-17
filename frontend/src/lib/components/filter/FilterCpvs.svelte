@@ -18,6 +18,7 @@
   IconComponent={Tag}
   placeholder="Designação ou código (ex: obras, 45000000)..."
   treeLabel="CPVs"
+  nodeLabel={(node) => `${node.id} ${node.name}`}
   countLabel="códigos"
   loadingText="A carregar CPVs..."
   errorText="Não foi possível carregar os CPVs."
