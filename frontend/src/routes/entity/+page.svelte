@@ -7,6 +7,7 @@
   import { buildEntitySearchParams } from "$lib/search-params";
   import { searchMeta, SITE_NAME } from "$lib/meta";
   import { createSearch } from "$lib/search.svelte";
+  import EntitySortDropdown from "$lib/components/sort/EntitySortDropdown.svelte";
   import Insights from "$lib/components/Insights.svelte";
 
   let { data } = $props();
@@ -34,6 +35,7 @@
     <Search
       bind:searchTerm={search.query}
       placeholder="Procura entidades pelo seu nome ou NIF..." />
+    <EntitySortDropdown bind:sortBy={search.request.sort} />
     <SearchSummary
       result={data.searchResult}
       loading={search.loading}
