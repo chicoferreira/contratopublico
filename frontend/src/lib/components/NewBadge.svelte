@@ -1,15 +1,8 @@
 <script lang="ts">
   import { Badge } from "$lib/components/ui/badge/index.js";
-  import { isRecentFeature } from "$lib";
+  import { cn } from "$lib/utils.js";
 
-  type Props = {
-    addedDate?: string;
-    link?: boolean;
-  };
-
-  let { addedDate, link = true }: Props = $props();
+  let { class: className }: { class?: string } = $props();
 </script>
 
-{#if addedDate && isRecentFeature(addedDate)}
-  <Badge href={link ? "/changelog" : undefined}>Novo</Badge>
-{/if}
+<Badge class={cn("bg-link text-white", className)}>Novo</Badge>

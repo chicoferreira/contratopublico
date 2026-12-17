@@ -8,7 +8,6 @@
 
   let {
     labelContent,
-    addedDate,
     descriptionContent,
     IconComponent,
     active,
@@ -17,7 +16,6 @@
     children: menu,
   }: {
     labelContent: string;
-    addedDate?: string;
     descriptionContent: string;
     IconComponent: Component;
     active: boolean;
@@ -27,7 +25,7 @@
   } = $props();
 </script>
 
-<FilterField {labelContent} {addedDate} {descriptionContent} {active} {onClear}>
+<FilterField {labelContent} {descriptionContent} {active} {onClear}>
   {#snippet children(id)}
     <DropdownMenu.Root>
       <div

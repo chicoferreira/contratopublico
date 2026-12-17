@@ -16,7 +16,6 @@
     load,
     search,
     labelContent,
-    addedDate,
     descriptionContent,
     IconComponent,
     placeholder,
@@ -35,7 +34,6 @@
     load: () => Promise<Tree | undefined>;
     search: (tree: Tree, query: string) => TreeNode[];
     labelContent: string;
-    addedDate?: string;
     descriptionContent: string;
     IconComponent: Component;
     placeholder: string;
@@ -275,7 +273,6 @@
 
 <FilterField
   {labelContent}
-  {addedDate}
   {descriptionContent}
   active={selected.length > 0}
   onClear={() => (value = undefined)}>

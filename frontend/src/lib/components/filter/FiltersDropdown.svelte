@@ -1,7 +1,6 @@
 <script lang="ts">
   import { buttonVariants } from "$lib/components/ui/button";
   import AnimatedLabel from "$lib/components/AnimatedLabel.svelte";
-  import NewBadge from "$lib/components/NewBadge.svelte";
   import type { Filters } from "$lib/types/api";
   import { ChevronDown, Funnel } from "@lucide/svelte";
 
@@ -63,6 +62,5 @@
       {/if}
     </AnimatedLabel>
   </span>
-  <NewBadge addedDate="2026-11-22" link={false} />
   <ChevronDown class="opacity-50" />
 </button>
