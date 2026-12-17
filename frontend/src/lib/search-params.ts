@@ -13,20 +13,33 @@ type ParamValue = string | number | string[] | undefined;
 
 const DEFAULT_PAGE = 1;
 
-const DEFAULT_CONTRACT_SORT: Sort.SortBy = {
+const DEFAULT_CONTRACT_SORT: Sort.SortBy<Sort.ContractField> = {
   field: "publicationDate",
+  direction: "descending",
+};
+
+const DEFAULT_ENTITY_SORT: Sort.SortBy<Sort.EntityField> = {
+  field: "totalAmount",
   direction: "descending",
 };
 
 export function parseEntitySearchParams(params: URLSearchParams): Required<SearchEntitiesRequest> {
   return {
     query: params.get("query") ?? "",
+    sort: parseSort(params, Sort.entityFields, DEFAULT_ENTITY_SORT),
     page: parsePage(params.get("page")),
   };
 }
 
-export function buildEntitySearchParams({ query, page }: Required<SearchEntitiesRequest>) {
-  return toSearchParams({ query, page }, { page: DEFAULT_PAGE });
+export function buildEntitySearchParams({ query, sort, page }: Required<SearchEntitiesRequest>) {
+  return toSearchParams(
+    { query, page, sortField: sort.field, sortDirection: sort.direction },
+    {
+      page: DEFAULT_PAGE,
+      sortField: DEFAULT_ENTITY_SORT.field,
+      sortDirection: DEFAULT_ENTITY_SORT.direction,
+    },
+  );
 }
 
 export function parseContractSearchParams(
@@ -34,7 +47,7 @@ export function parseContractSearchParams(
 ): Required<SearchContractsRequest> {
   return {
     query: params.get("query") ?? "",
-    sort: parseSort(params, Sort.fields, DEFAULT_CONTRACT_SORT),
+    sort: parseSort(params, Sort.contractFields, DEFAULT_CONTRACT_SORT),
     filters: parseContractFilters(params),
     page: parsePage(params.get("page")),
   };
@@ -99,11 +112,11 @@ function parseContractFilters(params: URLSearchParams): Filters {
   return filters;
 }
 
-function parseSort(
+function parseSort<F extends string>(
   params: URLSearchParams,
-  fields: readonly Sort.Field[],
-  defaultSort: Sort.SortBy,
-): Sort.SortBy {
+  fields: readonly F[],
+  defaultSort: Sort.SortBy<F>,
+): Sort.SortBy<F> {
   return {
     field: validateEnumOrDefault(params.get("sortField"), fields, defaultSort.field),
     direction: validateEnumOrDefault(

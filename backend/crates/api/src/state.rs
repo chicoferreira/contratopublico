@@ -15,7 +15,11 @@ use meilisearch_sdk::{
 };
 use serde::Serialize;
 
-use crate::{error::AppResult, filter::Filters, sort::SortField};
+use crate::{
+    error::AppResult,
+    filter::Filters,
+    sort::{ContractSortField, EntitySortField, SortBy},
+};
 
 const RANKING_RULES: [&str; 6] = [
     "words",
@@ -165,7 +169,7 @@ impl AppState {
                 "procedureTypeSubtitle",
                 "contractTypeLabels",
             ])
-            .with_sortable_attributes(SortField::to_meilisearch_all())
+            .with_sortable_attributes(ContractSortField::SORTABLE_ATTRIBUTES)
             .with_filterable_attributes(Filters::fields_to_meilisearch_all())
             .with_pagination(PaginationSetting {
                 // this is not recommended by meilisearch docs but it is having good performance for now and it is essential for UX
@@ -190,6 +194,7 @@ impl AppState {
         let entities_index = self.search_database.entities_index();
         let settings = Settings::new()
             .with_searchable_attributes(["name", "nif", "otherNames"])
+            .with_sortable_attributes(EntitySortField::SORTABLE_ATTRIBUTES)
             .with_pagination(PaginationSetting {
                 max_total_hits: 1000000,
             })
@@ -212,12 +217,14 @@ impl AppState {
         &self,
         query: &str,
         filters: Option<&Filters>,
-        sort: &[&str],
+        sort: &SortBy<ContractSortField>,
         page: usize,
         hits_per_page: usize,
     ) -> AppResult<SearchResponse<SearchableContract>> {
         let filters = filters.map(Filters::to_meilisearch).unwrap_or_default();
         let filters_ref = filters.iter().map(String::as_str).collect();
+        let sort = sort.to_meilisearch();
+        let sort_ref: Vec<_> = sort.iter().map(String::as_str).collect();
 
         let results = self
             .search_database
@@ -225,7 +232,7 @@ impl AppState {
             .search()
             .with_query(query)
             .with_array_filter(filters_ref)
-            .with_sort(sort)
+            .with_sort(&sort_ref)
             .with_page(page)
             .with_hits_per_page(hits_per_page)
             .with_show_matches_position(true)
@@ -238,14 +245,19 @@ impl AppState {
     pub async fn search_entities(
         &self,
         query: &str,
+        sort: &SortBy<EntitySortField>,
         page: usize,
         hits_per_page: usize,
     ) -> AppResult<SearchResponse<SearchableEntity>> {
+        let sort = sort.to_meilisearch();
+        let sort_ref: Vec<_> = sort.iter().map(String::as_str).collect();
+
         let results = self
             .search_database
             .entities_index()
             .search()
             .with_query(query)
+            .with_sort(&sort_ref)
             .with_page(page)
             .with_hits_per_page(hits_per_page)
             .with_show_matches_position(true)

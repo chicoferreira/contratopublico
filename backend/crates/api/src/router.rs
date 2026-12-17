@@ -32,7 +32,7 @@ use crate::{
     locations::location_tree,
     metrics,
     rate_limit::{RateLimit, RateLimitLayer},
-    sort::SortBy,
+    sort::{ContractSortField, EntitySortField, SortBy},
     state::{AppState, SearchResponse},
 };
 
@@ -101,7 +101,7 @@ pub struct SearchQuery {
     pub query: String,
     #[garde(dive)]
     pub filters: Option<Filters>,
-    pub sort: Option<SortBy>,
+    pub sort: Option<SortBy<ContractSortField>>,
     pub page: Option<usize>,
 }
 
@@ -117,12 +117,12 @@ pub async fn search(
         page,
     } = query.into_inner();
 
-    let sort = sort.unwrap_or_default().to_meilisearch();
+    let sort = sort.unwrap_or_default();
 
     let page = page.unwrap_or(1);
 
     let response = state
-        .search(&query, filters.as_ref(), sort, page, HITS_PER_PAGE)
+        .search(&query, filters.as_ref(), &sort, page, HITS_PER_PAGE)
         .await?;
 
     Ok(Json(response))
@@ -133,9 +133,12 @@ pub async fn search_entities(
     State(state): State<AppState>,
     ValidJson(query): ValidJson<EntitySearchQuery>,
 ) -> Result<Json<SearchResponse<SearchableEntity>>, AppError> {
-    let EntitySearchQuery { query, page } = query.into_inner();
+    let EntitySearchQuery { query, sort, page } = query.into_inner();
+    let sort = sort.unwrap_or_default();
     let page = page.unwrap_or(1);
-    let response = state.search_entities(&query, page, HITS_PER_PAGE).await?;
+    let response = state
+        .search_entities(&query, &sort, page, HITS_PER_PAGE)
+        .await?;
     Ok(Json(response))
 }
 
@@ -143,6 +146,8 @@ pub async fn search_entities(
 pub struct EntitySearchQuery {
     #[garde(length(chars, max = 512))]
     pub query: String,
+    #[garde(skip)]
+    pub sort: Option<SortBy<EntitySortField>>,
     #[garde(range(min = 1))]
     pub page: Option<usize>,
 }
