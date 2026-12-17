@@ -21,7 +21,6 @@
   load={loadLocationTree}
   search={searchByName}
   labelContent="Locais"
-  addedDate="2026-11-22"
   descriptionContent="Mostra contratos com pelo menos um dos locais selecionados ou dos seus subníveis, sem incluir locais mais abrangentes nem considerar a sede das entidades"
   IconComponent={MapPin}
   placeholder="País, distrito ou concelho (ex: Espanha, Oeiras)..."

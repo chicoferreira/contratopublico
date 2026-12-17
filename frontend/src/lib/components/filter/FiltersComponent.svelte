@@ -277,8 +277,7 @@
       title="Local de Execução"
       IconComponent={MapPin}
       filter={filters}
-      fields={["locations"]}
-      addedDate="2026-11-22">
+      fields={["locations"]}>
       <FilterLocations bind:value={filters.locations} />
     </FilterSection>
 
@@ -288,8 +287,7 @@
       title="Classificação"
       IconComponent={Shapes}
       filter={filters}
-      fields={["contractTypes", "procedureTypes", "cpvs"]}
-      addedDate="2026-11-13">
+      fields={["contractTypes", "procedureTypes", "cpvs"]}>
       <div class="space-y-4">
         <FilterContractTypes bind:value={filters.contractTypes} />
         <FilterProcedureTypes bind:value={filters.procedureTypes} />

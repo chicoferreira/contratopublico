@@ -5,6 +5,10 @@
   import GithubBadge from "./GithubBadge.svelte";
   import { CHANGELOG } from "$lib/changelog";
   import { formatDate } from "$lib/utils";
+  import { onMount } from "svelte";
+  import { markChangelogVisited } from "$lib/changelogVisit.svelte";
+
+  onMount(markChangelogVisited);
 
   const monthFormatter = new Intl.DateTimeFormat("pt-PT", {
     month: "long",

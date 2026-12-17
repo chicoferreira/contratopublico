@@ -11,17 +11,21 @@
     Sparkles,
     Sun,
   } from "@lucide/svelte";
-  import { flushSync } from "svelte";
+  import { flushSync, onMount } from "svelte";
   import { setMode, userPrefersMode } from "mode-watcher";
   import * as DropdownMenu from "$lib/components/ui/dropdown-menu/index.js";
   import * as Tabs from "$lib/components/ui/tabs/index.js";
   import { buttonVariants } from "$lib/components/ui/button/index.js";
+  import NewBadge from "$lib/components/NewBadge.svelte";
+  import { changelogVisit, loadChangelogVisit } from "$lib/changelogVisit.svelte";
 
   const THEMES = [
     { value: "light", label: "Claro", icon: Sun },
     { value: "dark", label: "Escuro", icon: Moon },
     { value: "system", label: "Sistema", icon: Monitor },
   ] as const;
+
+  onMount(loadChangelogVisit);
 
   function changeMode(value: typeof userPrefersMode.current) {
     if (!document.startViewTransition) return setMode(value);
@@ -32,7 +36,7 @@
   }
 </script>
 
-{#snippet item(href: string, label: string, Icon: typeof Menu, external = false)}
+{#snippet item(href: string, label: string, Icon: typeof Menu, external = false, isNew = false)}
   <DropdownMenu.Item class="cursor-pointer">
     {#snippet child({ props })}
       <a
@@ -42,6 +46,9 @@
         {...props}>
         <Icon />
         {label}
+        {#if isNew}
+          <NewBadge class="ml-auto" />
+        {/if}
         {#if external}
           <ExternalLink class="ml-auto size-3.5" />
         {/if}
@@ -52,12 +59,15 @@
 
 <DropdownMenu.Root>
   <DropdownMenu.Trigger
-    class={buttonVariants({ variant: "outline", size: "icon" })}
+    class={[buttonVariants({ variant: "outline", size: "icon" }), "relative"]}
     aria-label="Menu">
     <Menu />
+    {#if changelogVisit.hasUnseen}
+      <span class="bg-link absolute -top-1 -right-1 size-2.5 rounded-full"></span>
+    {/if}
   </DropdownMenu.Trigger>
   <DropdownMenu.Content align="end" class="min-w-60">
-    {@render item("/changelog", "Changelog", Sparkles)}
+    {@render item("/changelog", "Changelog", Sparkles, false, changelogVisit.hasUnseen)}
     <DropdownMenu.Separator />
     {@render item(
       "https://github.com/chicoferreira/contratopublico",
