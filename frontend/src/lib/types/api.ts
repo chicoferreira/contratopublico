@@ -106,7 +106,7 @@ export interface Document {
 
 export interface SearchContractsRequest {
   query: string;
-  sort?: Sort.SortBy;
+  sort?: Sort.SortBy<Sort.ContractField>;
   filters?: Filters;
   page?: number;
 }
@@ -146,6 +146,7 @@ export type SearchedContract = SearchableContract & MatchingRanges;
 
 export interface SearchEntitiesRequest {
   query: string;
+  sort?: Sort.SortBy<Sort.EntityField>;
   page?: number;
 }
 
@@ -169,13 +170,24 @@ export type SearchedEntity = SearchableEntity & MatchingRanges;
 export type GetContractResponse = Contract | null;
 
 export namespace Sort {
-  export interface SortBy {
-    field: Field;
+  export interface SortBy<F extends string> {
+    field: F;
     direction: Direction;
   }
 
-  export const fields = ["id", "publicationDate", "signingDate", "price"] as const;
-  export type Field = (typeof fields)[number];
+  export const contractFields = ["id", "publicationDate", "signingDate", "price"] as const;
+  export type ContractField = (typeof contractFields)[number];
+
+  export const entityFields = [
+    "id",
+    "totalAmount",
+    "totalCount",
+    "contractingAmount",
+    "contractingCount",
+    "contractedAmount",
+    "contractedCount",
+  ] as const;
+  export type EntityField = (typeof entityFields)[number];
 
   export const directions = ["ascending", "descending"] as const;
   export type Direction = (typeof directions)[number];

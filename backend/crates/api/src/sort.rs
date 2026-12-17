@@ -1,8 +1,8 @@
 use serde::Deserialize;
 
 #[derive(Debug, Deserialize, Default)]
-pub struct SortBy {
-    pub field: SortField,
+pub struct SortBy<F> {
+    pub field: F,
     pub direction: SortDirection,
 }
 
@@ -14,9 +14,29 @@ pub enum SortDirection {
     Descending,
 }
 
+pub trait SortField {
+    /// The attributes to sort by, in order, the ones after the first breaking ties.
+    fn attributes(&self) -> &'static [&'static str];
+}
+
+impl<F: SortField> SortBy<F> {
+    pub fn to_meilisearch(&self) -> Vec<String> {
+        let direction = match self.direction {
+            SortDirection::Ascending => "asc",
+            SortDirection::Descending => "desc",
+        };
+
+        self.field
+            .attributes()
+            .iter()
+            .map(|attribute| format!("{attribute}:{direction}"))
+            .collect()
+    }
+}
+
 #[derive(Debug, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
-pub enum SortField {
+pub enum ContractSortField {
     Id,
     #[default]
     PublicationDate,
@@ -24,40 +44,61 @@ pub enum SortField {
     Price,
 }
 
-impl SortField {
-    pub fn to_meilisearch(&self) -> &'static str {
-        match self {
-            SortField::Id => "id",
-            SortField::PublicationDate => "publicationDate",
-            SortField::SigningDate => "signingDate",
-            SortField::Price => "initialContractualPrice",
-        }
-    }
+impl ContractSortField {
+    pub const SORTABLE_ATTRIBUTES: [&str; 4] = [
+        "id",
+        "publicationDate",
+        "signingDate",
+        "initialContractualPrice",
+    ];
+}
 
-    pub fn to_meilisearch_all() -> Vec<&'static str> {
-        vec![
-            Self::Id.to_meilisearch(),
-            Self::PublicationDate.to_meilisearch(),
-            Self::SigningDate.to_meilisearch(),
-            Self::Price.to_meilisearch(),
-        ]
+impl SortField for ContractSortField {
+    fn attributes(&self) -> &'static [&'static str] {
+        match self {
+            Self::Id => &["id"],
+            Self::PublicationDate => &["publicationDate", "id"],
+            Self::SigningDate => &["signingDate", "id"],
+            Self::Price => &["initialContractualPrice"],
+        }
     }
 }
 
-impl SortBy {
-    pub fn to_meilisearch(&self) -> &'static [&'static str] {
-        use SortDirection::*;
-        use SortField::*;
+#[derive(Debug, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum EntitySortField {
+    Id,
+    #[default]
+    TotalAmount,
+    TotalCount,
+    ContractingAmount,
+    ContractingCount,
+    ContractedAmount,
+    ContractedCount,
+}
 
-        match (&self.field, &self.direction) {
-            (Id, Ascending) => &["id:asc"],
-            (Id, Descending) => &["id:desc"],
-            (PublicationDate, Ascending) => &["publicationDate:asc", "id:asc"],
-            (PublicationDate, Descending) => &["publicationDate:desc", "id:desc"],
-            (SigningDate, Ascending) => &["signingDate:asc", "id:asc"],
-            (SigningDate, Descending) => &["signingDate:desc", "id:desc"],
-            (Price, Ascending) => &["initialContractualPrice:asc"],
-            (Price, Descending) => &["initialContractualPrice:desc"],
+impl EntitySortField {
+    pub const SORTABLE_ATTRIBUTES: [&str; 7] = [
+        "id",
+        "total.amount",
+        "total.count",
+        "contracting.amount",
+        "contracting.count",
+        "contracted.amount",
+        "contracted.count",
+    ];
+}
+
+impl SortField for EntitySortField {
+    fn attributes(&self) -> &'static [&'static str] {
+        match self {
+            Self::Id => &["id"],
+            Self::TotalAmount => &["total.amount"],
+            Self::TotalCount => &["total.count"],
+            Self::ContractingAmount => &["contracting.amount"],
+            Self::ContractingCount => &["contracting.count"],
+            Self::ContractedAmount => &["contracted.amount"],
+            Self::ContractedCount => &["contracted.count"],
         }
     }
 }
