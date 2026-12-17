@@ -1,6 +1,34 @@
 # Architecture
 
-How contract data gets from its sources to the site: where it comes from and how it moves through the pipeline. See [Concepts](CONCEPTS.md) for what the terms mean.
+How the system fits together: where the data lives and how it gets from its sources to the site. See [Concepts](CONCEPTS.md) for what the terms mean.
+
+## Overview
+
+```mermaid
+flowchart LR
+    Portal[Portal BASE] --> Scrapers
+    BaseApi[BASE API] --> Scrapers
+    Scrapers --> Postgres[(Postgres)]
+    Postgres <--> Joiner
+    Joiner --> Meilisearch[(Meilisearch)]
+    Postgres --> API
+    Meilisearch --> API
+    API --> Frontend
+```
+
+The scrapers [fetch](#fetch) the contracts from both sources, the joiner [joins](#join) them and [indexes](#search-indexing) them for search, and the API [serves](#serving) them to the frontend.
+
+## Data layers
+
+The data goes through three layers, each built from the one before:
+
+| Layer  | Where                                                                            | Written by              |
+| ------ | -------------------------------------------------------------------------------- | ----------------------- |
+| Raw    | `raw_contracts`                                                                  | Scrapers                |
+| Joined | `contracts`, `contract_entities` and the [entity tables](ENTITIES.md#statistics) | Joiner and its triggers |
+| Search | Meilisearch `contracts` and `entities` indexes                                   | Joiner                  |
+
+The raw data is the source of truth coming from the [data sources](#data-sources). The other layers are computed from it, so they can always be rebuilt with a `rejoin`.
 
 ## Data sources
 
@@ -13,18 +41,6 @@ The Portal BASE website is public, and we scrape the API that feeds the frontend
 [dados.gov](https://dados.gov.pt/) also has this data, but it's the same data as the BASE API and is only published weekly, so we don't use it.
 
 ## Pipeline
-
-```mermaid
-flowchart LR
-    Portal[Portal BASE] --> Sources[(Source data)]
-    BaseApi[BASE API] --> Sources
-    Sources --> Join
-    Join --> Postgres[(Contracts)]
-    Join --> Meilisearch
-    Postgres --> API
-    Meilisearch --> API
-    API --> Frontend
-```
 
 ### Fetch
 
@@ -93,6 +109,24 @@ If a contract changes again while it's being joined, its version goes up, so it 
 
 The join also groups the entities and computes their statistics for the `/entity/<id>` pages, see [Entities](ENTITIES.md).
 
+### Search indexing
+
+Search runs on Meilisearch, which has two indexes, `contracts` and `entities`. Their documents are copies of the Postgres data optimized for search and for the information shown in the result cards (`SearchableContract` and `SearchableEntity` in [`common`](../backend/crates/common/src/lib.rs)). The individual pages themselves are read from Postgres directly.
+
+The joiner keeps both indexes in sync with Postgres, but in different ways:
+
+- **Contracts** are indexed as they're joined. Each contract is saved to Meilisearch right after it's saved to Postgres, and deleted from both when neither source has it anymore.
+- **Entities** are indexed after the join. An entity's document has the totals of all its contracts, so it can't be built from the contract being joined. Instead, when a contract changes, its entities are added to a queue. Once the contracts are saved, the joiner rebuilds the document of each entity in the queue from its [statistics](ENTITIES.md#statistics) in Postgres (see [Entities](ENTITIES.md#search)).
+
 ### Serving
 
-The API reads contracts from the `contracts` table, searches them through Meilisearch, and returns them to the frontend.
+The API is an [axum](https://github.com/tokio-rs/axum) server, with its routes in [`router.rs`](../backend/crates/api/src/router.rs):
+
+| Endpoint                              | Reads from                                        |
+| ------------------------------------- | ------------------------------------------------- |
+| `POST /api/contract/search`           | Meilisearch `contracts` index                     |
+| `POST /api/entity/search`             | Meilisearch `entities` index                      |
+| `GET /api/contract/{id}`              | Postgres `contracts`                              |
+| `GET /api/entity/{id}`                | Postgres [entity tables](ENTITIES.md#statistics)  |
+| `GET /api/statistics`                 | Memory, recomputed every 15 minutes from Postgres |
+| `GET /api/cpvs`, `GET /api/locations` | Static data built into the binary                 |
