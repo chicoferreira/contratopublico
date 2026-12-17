@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { LucideIcon } from "@lucide/svelte";
   import type { Snippet } from "svelte";
+  import Card from "./Card.svelte";
 
   const {
     icon: Icon,
@@ -17,7 +18,7 @@
   } = $props();
 </script>
 
-<div class="bg-card rounded-lg border px-5 py-4 break-words shadow-sm">
+<Card>
   <div class="text-muted-foreground flex items-center gap-2 text-sm font-semibold uppercase">
     <Icon class="size-4" />
     {title}
@@ -28,4 +29,4 @@
     <p class="text-2xl font-semibold">{value}</p>
     <p class="text-muted-foreground mt-0.5 text-xs">{detail}</p>
   {/if}
-</div>
+</Card>

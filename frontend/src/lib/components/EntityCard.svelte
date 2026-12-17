@@ -6,13 +6,13 @@
   import EntityRoleStats from "./EntityRoleStats.svelte";
   import Highlighted from "./Highlighted.svelte";
   import NifPopover from "./NifPopover.svelte";
+  import Card from "./Card.svelte";
   import SearchCardTitle from "./SearchCardTitle.svelte";
 
   let { entity }: { entity: SearchedEntity } = $props();
 </script>
 
-<div
-  class="bg-card grid items-center gap-x-8 gap-y-4 rounded-md border px-6 py-5 lg:grid-cols-[1fr_28rem] xl:grid-cols-[1fr_44rem]">
+<Card class="grid items-center gap-x-8 gap-y-4 lg:grid-cols-[1fr_28rem] xl:grid-cols-[1fr_44rem]">
   <div class="min-w-0 space-y-1">
     <header class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
       <h3>
@@ -39,4 +39,4 @@
     <Separator orientation="vertical" class="hidden sm:block" />
     <EntityRoleStats role="contracted" stats={entity.contracted} />
   </div>
-</div>
+</Card>
