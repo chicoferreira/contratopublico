@@ -1,6 +1,6 @@
-> [English version](README.en.md)
-
 # Contrato Público
+
+**Português** · [English](README.en.md)
 
 O [contratopublico.pt](https://contratopublico.pt/) é um serviço de pesquisa de contratos públicos realizados em Portugal que agrega dados do [Portal BASE](https://www.base.gov.pt/base4)[^1], disponibilizando-os numa plataforma muito mais fácil de usar, rápida e intuitiva.
 
@@ -13,9 +13,7 @@ O [contratopublico.pt](https://contratopublico.pt/) é um serviço de pesquisa d
   </picture>
 </p>
 
-O Portal BASE oficial apresenta [um desempenho muito fraco, mesmo para pesquisas simples de contratos](https://www.base.gov.pt/Base4/pt/pesquisa/?type=contratos&texto=Porto&tipo=0&tipocontrato=0&cpv=&aqinfo=&adjudicante=&adjudicataria=&sel_price=price_c1&desdeprecocontrato=&ateprecocontrato=&desdeprecoefectivo=&ateprecoefectivo=&desdeprazoexecucao=&ateprazoexecucao=&sel_date=date_c1&desdedatacontrato=&atedatacontrato=&desdedatapublicacao=&atedatapublicacao=&desdedatafecho=&atedatafecho=&pais=0&distrito=0&concelho=0), cada uma delas a demorar frequentemente mais de 5 segundos, e [algumas consultas podem ultrapassar os 50 segundos](https://www.base.gov.pt/Base4/pt/pesquisa/?type=contratos&texto=&tipo=0&tipocontrato=0&cpv=&aqinfo=&adjudicante=Municipio+de+Santo+Tirso&adjudicataria=&sel_price=price_c1&desdeprecocontrato=&ateprecocontrato=&desdeprecoefectivo=&ateprecoefectivo=&desdeprazoexecucao=&ateprazoexecucao=&sel_date=date_c1&desdedatacontrato=&atedatacontrato=&desdedatapublicacao=&atedatapublicacao=&desdedatafecho=&atedatafecho=&pais=0&distrito=0&concelho=0).
-
-No contratopublico.pt, [a mesma pesquisa](https://contratopublico.pt/?query=Porto) e [a pesquisa com os mesmos filtros](https://contratopublico.pt/?contracting=Municipio+de+Santo+Tirso) devolvem resultados em milissegundos.
+O Portal BASE oficial apresenta um desempenho muito fraco, mesmo para pesquisas simples de contratos, podendo algumas ultrapassar os 50 segundos ou até falhar. No contratopublico.pt, as mesmas pesquisas devolvem resultados em [milissegundos](docs/BENCHMARKS.md).
 
 A pesquisa também é mais intuitiva e acessível, com resultados automáticos enquanto escreves, descrições dos termos técnicos menos conhecidos e uma interface mais apelativa e funcional.
 
@@ -28,7 +26,16 @@ Cada contrato tem a sua própria página, com todos os seus detalhes.
   </picture>
 </p>
 
-Há também uma página para cada entidade, que junta todos os seus contratos e mostra estatísticas em gráficos e listas, como o valor gasto ou recebido ao longo do tempo e por tipo de contrato/procedimento, as entidades com quem mais contratou e os seus maiores contratos.
+As entidades também podem ser pesquisadas diretamente, tal como os contratos.
+
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/screenshots/entity-search-dark.webp">
+    <img alt="Pesquisa de entidades" src=".github/screenshots/entity-search-light.webp">
+  </picture>
+</p>
+
+Cada entidade tem a sua própria página, que junta todos os seus contratos e mostra estatísticas em gráficos e listas, como o valor gasto ou recebido ao longo do tempo e por tipo de contrato/procedimento, as entidades com quem mais contratou e os seus maiores contratos.
 
 <p>
   <picture>

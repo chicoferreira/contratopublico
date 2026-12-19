@@ -1,6 +1,6 @@
-> [Versão portuguesa](README.md)
-
 # Contrato Público (Public Contracts)
+
+[Português](README.md) · **English**
 
 [contratopublico.pt](https://contratopublico.pt/) is a search service for public contracts executed in Portugal. It aggregates data from the official government website [Portal BASE](https://www.base.gov.pt/base4)[^1], making it available on a platform that is far more usable, faster and more intuitive.
 
@@ -13,9 +13,7 @@
   </picture>
 </p>
 
-The official Portal BASE [has very poor performance, even for simple contract searches](https://www.base.gov.pt/Base4/pt/pesquisa/?type=contratos&texto=Porto&tipo=0&tipocontrato=0&cpv=&aqinfo=&adjudicante=&adjudicataria=&sel_price=price_c1&desdeprecocontrato=&ateprecocontrato=&desdeprecoefectivo=&ateprecoefectivo=&desdeprazoexecucao=&ateprazoexecucao=&sel_date=date_c1&desdedatacontrato=&atedatacontrato=&desdedatapublicacao=&atedatapublicacao=&desdedatafecho=&atedatafecho=&pais=0&distrito=0&concelho=0), often taking more than 5 seconds per search, and [some queries can take over 50 seconds](https://www.base.gov.pt/Base4/pt/pesquisa/?type=contratos&texto=&tipo=0&tipocontrato=0&cpv=&aqinfo=&adjudicante=Municipio+de+Santo+Tirso&adjudicataria=&sel_price=price_c1&desdeprecocontrato=&ateprecocontrato=&desdeprecoefectivo=&ateprecoefectivo=&desdeprazoexecucao=&ateprazoexecucao=&sel_date=date_c1&desdedatacontrato=&atedatacontrato=&desdedatapublicacao=&atedatapublicacao=&desdedatafecho=&atedatafecho=&pais=0&distrito=0&concelho=0).
-
-On contratopublico.pt, [the same search](https://contratopublico.pt/?query=Porto) and [the search with the same filters](https://contratopublico.pt/?contracting=Municipio+de+Santo+Tirso) return results in milliseconds.
+The official Portal BASE has very poor performance, even for simple contract searches, some of which can take over 50 seconds or even fail. On contratopublico.pt, the same searches return results in [milliseconds](docs/BENCHMARKS.md).
 
 Search is also more intuitive and accessible, with automatic results as you type, descriptions of less familiar technical terms and a more appealing and functional interface.
 
@@ -28,7 +26,16 @@ Each contract has its own page, with all its details.
   </picture>
 </p>
 
-There is also a page for each entity, which brings together all its contracts and shows statistics in charts and lists, such as the amount spent or received over time and by contract/procedure type, the entities it contracted with most and its biggest contracts.
+Entities can also be searched directly, just like contracts.
+
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/screenshots/entity-search-dark.webp">
+    <img alt="Entity search" src=".github/screenshots/entity-search-light.webp">
+  </picture>
+</p>
+
+Each entity has its own page, which brings together all its contracts and shows statistics in charts and lists, such as the amount spent or received over time and by contract/procedure type, the entities it contracted with most and its biggest contracts.
 
 <p>
   <picture>
