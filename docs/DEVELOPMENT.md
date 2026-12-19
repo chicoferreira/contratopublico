@@ -53,7 +53,7 @@ bun install
 bun run dev
 ```
 
-Vite prints the site's address. In dev mode, [`/api` requests](../frontend/src/routes/api/[...path]/+server.ts) go to the backend at `http://localhost:3000`.
+Vite prints the site's address. In dev mode, [`/api` requests](../frontend/src/routes/api/[...path]/+server.ts) go to the backend at `http://localhost:3000`, or to the one in `BACKEND_URL` if set.
 
 ### Getting contracts
 
@@ -68,6 +68,8 @@ cargo run --release --bin cli sync-base-api
 ```
 
 While `BASE_API_TOKEN` is set, the backend keeps them up to date, unless it runs with `--no-scraper`.
+
+As a last resort, if you are only changing the frontend, you can point it at production by setting `BACKEND_URL` to `https://contratopublico.pt` (although not recommended because you might get rate limited).
 
 ## CLI
 
