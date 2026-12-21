@@ -5,6 +5,7 @@
   import type {
     EntityCounterpartyStatistic,
     EntityCounterpartyTotal,
+    EntityRole,
     EntityRoleStatistics,
     EntityStatistic,
   } from "$lib/types/api";
@@ -28,7 +29,7 @@
     frequentCounterparties: EntityRoleStatistics["frequentCounterparties"];
     counterpartyTotal: EntityCounterpartyTotal;
     total: EntityStatistic;
-    role: "contracting" | "contracted";
+    role: EntityRole;
     entityId: string;
   } = $props();
 

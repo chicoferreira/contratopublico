@@ -4,6 +4,7 @@
   import Link from "$lib/components/Link.svelte";
   import SlowDown from "$lib/components/SlowDown.svelte";
   import { DEFAULT_DESCRIPTION, SITE_NAME } from "$lib/meta";
+  import type { EntityRole } from "$lib/types/api";
   import { sumStatistics } from "./statistics";
   import EntityContracts from "./EntityContracts.svelte";
   import EntityContractTypes from "./EntityContractTypes.svelte";
@@ -20,7 +21,7 @@
   const contractingCount = $derived(sumStatistics(entity?.contracting?.daily ?? []).count);
   const contractedCount = $derived(sumStatistics(entity?.contracted?.daily ?? []).count);
 
-  let role = $derived<"contracting" | "contracted">(
+  let role = $derived<EntityRole>(
     contractingCount >= contractedCount ? "contracting" : "contracted",
   );
   const stats = $derived(entity?.[role]);

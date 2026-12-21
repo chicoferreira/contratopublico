@@ -5,7 +5,7 @@
   import EntityName from "$lib/components/EntityName.svelte";
   import { Button } from "$lib/components/ui/button";
   import * as Tabs from "$lib/components/ui/tabs/index.js";
-  import type { EntityContract } from "$lib/types/api";
+  import type { EntityContract, EntityRole } from "$lib/types/api";
   import { formatDate, formatMoneyRounded, formatNumber } from "$lib/utils";
   import { ArrowRight, Building, FileText, Search } from "@lucide/svelte";
   import { blur } from "svelte/transition";
@@ -20,7 +20,7 @@
   }: {
     biggestContracts: EntityContract[];
     recentContracts: EntityContract[];
-    role: "contracting" | "contracted";
+    role: EntityRole;
     entityId: string;
     count: number;
   } = $props();
