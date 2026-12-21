@@ -128,6 +128,17 @@ roles AS (
             SELECT COALESCE(json_agg(counterparty ORDER BY count DESC, counterparty_id), '[]')
             FROM listed_counterparties
             WHERE role = r.role AND list = 'frequent'
+        ),
+        'amountRank', (
+            SELECT CASE WHEN count(*) < 1000 THEN count(*) + 1 END
+            FROM (
+                SELECT
+                FROM entity_totals
+                WHERE role = r.role
+                    AND amount > (SELECT amount FROM entity_totals WHERE entity_id = $1 AND role = r.role)
+                ORDER BY amount DESC -- Makes Postgres use the index instead of scanning the table
+                LIMIT 1000
+            ) above
         )
     ) AS statistics
     FROM role_daily r
