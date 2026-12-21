@@ -11,9 +11,10 @@
   } from "$lib/types/api";
   import { formatNumber, formatPercentage } from "$lib/utils";
   import { formatMetric } from "./statistics";
-  import { ArrowRight, Building, BuildingComplex, ChevronDown } from "@lucide/svelte";
+  import { Building, BuildingComplex, ChevronDown } from "@lucide/svelte";
   import { blur, slide } from "svelte/transition";
   import EntityAttributes from "$lib/components/EntityAttributes.svelte";
+  import SearchLink from "$lib/components/SearchLink.svelte";
   import EntityGridCard from "./EntityGridCard.svelte";
   import MetricTabs from "./MetricTabs.svelte";
 
@@ -68,12 +69,11 @@
         <span class="font-semibold">{formatMetric(row[metric], metric)}</span>
         <span class="text-muted-foreground">· {share(row[metric])}</span>
       </span>
-      <a
+      <SearchLink
         href={buildContractSearchUrl({ [role]: entityId, [otherRole]: row.id })}
-        class="text-muted-foreground hover:text-foreground flex items-center gap-0.5 text-xs hover:underline">
+        class="text-muted-foreground text-xs">
         Ver contratos
-        <ArrowRight class="size-3" />
-      </a>
+      </SearchLink>
     </div>
   </div>
 {/snippet}

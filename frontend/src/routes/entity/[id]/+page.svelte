@@ -54,10 +54,18 @@
         biggestContract={stats.biggestContracts[0]}
         counterpartyTotal={stats.counterpartyTotal} />
       {#key role}
-        <EntityHistoryChart daily={stats.daily} />
+        <EntityHistoryChart daily={stats.daily} {role} entityId={params.id} />
         <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-          <EntityProcedureTypes procedureTypes={stats.procedureTypes} {total} />
-          <EntityContractTypes contractTypes={stats.contractTypes} {total} />
+          <EntityProcedureTypes
+            procedureTypes={stats.procedureTypes}
+            {total}
+            {role}
+            entityId={params.id} />
+          <EntityContractTypes
+            contractTypes={stats.contractTypes}
+            {total}
+            {role}
+            entityId={params.id} />
         </div>
         <EntityCounterparties
           biggestCounterparties={stats.biggestCounterparties}

@@ -2,14 +2,27 @@
   import ContractProcedureTypeBadge from "$lib/components/ContractProcedureTypeBadge.svelte";
   import { Badge } from "$lib/components/ui/badge";
   import { COMPETITION, PROCEDURE_TYPES } from "$lib/procedure-types";
-  import type { EntityRoleStatistics, EntityStatistic, ProcedureType } from "$lib/types/api";
+  import { buildContractSearchUrl } from "$lib/search-params";
+  import type {
+    EntityRole,
+    EntityRoleStatistics,
+    EntityStatistic,
+    ProcedureType,
+  } from "$lib/types/api";
   import { Gavel } from "@lucide/svelte";
   import EntityBreakdown from "./EntityBreakdown.svelte";
 
   const {
     procedureTypes,
     total,
-  }: { procedureTypes: EntityRoleStatistics["procedureTypes"]; total: EntityStatistic } = $props();
+    role,
+    entityId,
+  }: {
+    procedureTypes: EntityRoleStatistics["procedureTypes"];
+    total: EntityStatistic;
+    role: EntityRole;
+    entityId: string;
+  } = $props();
 
   const label = (type: ProcedureType | null) => {
     if (!type) return "Sem tipo de procedimento";
@@ -21,7 +34,14 @@
     type ? COMPETITION[PROCEDURE_TYPES[type].competition].dot : "bg-muted-foreground/40";
 
   const rows = $derived(
-    procedureTypes.map((row) => ({ ...row, label: label(row.type), color: color(row.type) })),
+    procedureTypes.map((row) => ({
+      ...row,
+      label: label(row.type),
+      color: color(row.type),
+      href: row.type
+        ? buildContractSearchUrl({ [role]: entityId, procedureTypes: [row.type] })
+        : undefined,
+    })),
   );
 </script>
 
