@@ -1,6 +1,11 @@
 <script lang="ts">
   import StatCard from "$lib/components/StatCard.svelte";
-  import type { EntityContract, EntityCounterpartyTotal, EntityStatistic } from "$lib/types/api";
+  import type {
+    EntityContract,
+    EntityCounterpartyTotal,
+    EntityRole,
+    EntityStatistic,
+  } from "$lib/types/api";
   import { formatDecimal, formatMoneyRounded, formatNumber, formatPercentage } from "$lib/utils";
   import { BadgeEuro, BuildingComplex, FileText, Trophy } from "@lucide/svelte";
 
@@ -11,7 +16,7 @@
     counterpartyTotal,
   }: {
     total: EntityStatistic;
-    role: "contracting" | "contracted";
+    role: EntityRole;
     biggestContract: EntityContract;
     counterpartyTotal: EntityCounterpartyTotal;
   } = $props();

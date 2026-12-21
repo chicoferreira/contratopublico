@@ -1,13 +1,14 @@
 <script lang="ts">
   import * as Tabs from "$lib/components/ui/tabs/index.js";
   import { formatNumber } from "$lib/utils";
+  import type { EntityRole } from "$lib/types/api";
 
   let {
     role = $bindable(),
     contractingCount,
     contractedCount,
   }: {
-    role: "contracting" | "contracted";
+    role: EntityRole;
     contractingCount: number;
     contractedCount: number;
   } = $props();

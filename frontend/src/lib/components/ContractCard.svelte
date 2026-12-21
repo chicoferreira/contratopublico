@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { type SearchableContract, type SearchedContract } from "$lib/types/api";
+  import { type EntityRole, type SearchableContract, type SearchedContract } from "$lib/types/api";
   import { Building, CalendarDays, Signature, FileText } from "@lucide/svelte";
   import ContractCardInfoRow from "./ContractCardInfoRow.svelte";
   import Highlighted from "./Highlighted.svelte";
@@ -25,7 +25,7 @@
   }
 </script>
 
-{#snippet entities(role: "contracting" | "contracted")}
+{#snippet entities(role: EntityRole)}
   {#each contract[role] as entity, index (index)}
     <div>
       <EntityName

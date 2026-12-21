@@ -246,6 +246,8 @@ export interface EntityFoundPortalIdEntry {
   count: number;
 }
 
+export type EntityRole = "contracting" | "contracted";
+
 export interface EntityRoleStatistics {
   daily: EntityDailyStatistic[];
   contractTypes: (EntityStatistic & { type: ContractType })[];
