@@ -3,7 +3,7 @@
 </script>
 
 <div
-  class="border-amber-500/20 bg-amber-500/5 text-amber-900 dark:text-amber-200 space-y-3 rounded-lg border px-6 py-5">
+  class="space-y-3 rounded-lg border border-amber-500/20 bg-amber-500/5 px-6 py-5 text-amber-900 dark:text-amber-200">
   <div class="flex items-start gap-3">
     <Timer class="h-8 w-8 shrink-0 self-center text-amber-600 dark:text-amber-400" />
     <div class="flex-1">

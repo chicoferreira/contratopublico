@@ -10,7 +10,9 @@
   let { message }: Props = $props();
 
   const title = $derived(encodeURIComponent(`Error: ${message}`));
-  const issueUrl = $derived(`https://github.com/chicoferreira/contratopublico/issues/new?title=${title}`);
+  const issueUrl = $derived(
+    `https://github.com/chicoferreira/contratopublico/issues/new?title=${title}`,
+  );
 </script>
 
 <div
