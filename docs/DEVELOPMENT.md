@@ -97,7 +97,7 @@ The Docker build has no database, so it uses the query data saved in `backend/.s
 From `frontend/`:
 
 ```
-bunx prettier --write <changed files>
+bun fmt <changed files>
 bun run check
 bun run build
 ```

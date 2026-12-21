@@ -4,6 +4,5 @@ build/
 dist/
 .DS_Store
 *.md
-.prettierrc
 Dockerfile
 coverage/
