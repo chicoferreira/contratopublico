@@ -1,5 +1,6 @@
-<script lang="ts" generics="T extends EntityStatistic & { label: string; color: string }">
-  import StatTooltip from "$lib/components/StatTooltip.svelte";
+<script
+  lang="ts"
+  generics="T extends EntityStatistic & { label: string; color: string; href?: string }">
   import { Popover, PopoverContent, PopoverTrigger } from "$lib/components/ui/popover";
   import type { EntityStatistic } from "$lib/types/api";
   import { formatPercentage } from "$lib/utils";
@@ -10,6 +11,10 @@
   import { blur, slide } from "svelte/transition";
   import EntityGridCard from "./EntityGridCard.svelte";
   import MetricTabs from "./MetricTabs.svelte";
+  import StatTooltip from "./StatTooltip.svelte";
+  import { TOOLTIP_CLOSE_DELAY, tooltipOwner } from "./tooltips.svelte";
+
+  const id = $props.id();
 
   const {
     title,
@@ -32,7 +37,32 @@
   let metric = $state<"amount" | "count">("amount");
   let open = $state(false);
 
-  const other = $derived(metric === "amount" ? "count" : "amount");
+  // bits-ui has no option to delay closing the tooltip, so its open state is controlled here.
+  let shown = $state<string>();
+  let timer: ReturnType<typeof setTimeout>;
+  const active = $derived(tooltipOwner.id === id ? shown : undefined);
+
+  function show(label: string) {
+    clearTimeout(timer);
+    shown = label;
+    tooltipOwner.id = id;
+  }
+
+  // On touch, a tap opens the tooltip and a tap outside closes it.
+  function enter(event: PointerEvent, label: string) {
+    if (event.pointerType !== "touch") show(label);
+  }
+
+  function leave(event: PointerEvent) {
+    if (event.pointerType === "touch") return;
+    timer = setTimeout(() => (shown = undefined), TOOLTIP_CLOSE_DELAY);
+  }
+
+  // A tap on another segment opens its tooltip before this one is told to close.
+  function dismiss(label: string) {
+    if (shown === label) shown = undefined;
+  }
+
   const sorted = $derived(rows.toSorted((a, b) => b[metric] - a[metric]));
   const rowsTotal = $derived(rows.reduce((sum, row) => sum + row[metric], 0));
 
@@ -70,25 +100,36 @@
     <MetricTabs bind:value={metric} />
   {/snippet}
   <Tooltip.Provider delayDuration={0}>
-    <div class="group flex h-3 gap-0.5" aria-hidden="true">
+    <div class="flex h-3 gap-0.5" aria-hidden="true">
       {#each sorted as row (row.label)}
-        <Tooltip.Root>
+        <Tooltip.Root bind:open={() => active === row.label, () => {}} disableCloseOnTriggerClick>
           <Tooltip.Trigger
             tabindex={-1}
+            onclick={() => show(row.label)}
+            onpointerenter={(event) => enter(event, row.label)}
+            onpointerleave={leave}
             class={[
-              "basis-0 rounded-sm transition-[flex-grow,opacity] duration-300 group-hover:not-hover:opacity-50",
+              "relative basis-0 rounded-sm transition-[flex-grow,opacity] duration-300",
+              // The bar is too thin to tap, so touch screens get a taller tap area.
+              "after:absolute after:inset-x-0 pointer-coarse:after:-inset-y-3",
+              active && active !== row.label && "opacity-50",
               row[metric] > 0 && "min-w-1",
               row.color,
             ]}
             style="flex-grow: {row[metric] / (rowsTotal || 1)}" />
           <Tooltip.Portal>
-            <Tooltip.Content sideOffset={8} class="z-50">
+            <Tooltip.Content
+              class="z-50 pb-2"
+              onInteractOutside={() => dismiss(row.label)}
+              onpointerenter={(event) => enter(event, row.label)}
+              onpointerleave={leave}>
               <StatTooltip
                 label={row.label}
                 color={row.color}
-                value={formatMetric(row[metric], metric)}
+                statistic={row}
+                {metric}
                 share={share(row)}
-                detail={formatMetric(row[other], other)} />
+                href={row.href} />
             </Tooltip.Content>
           </Tooltip.Portal>
         </Tooltip.Root>

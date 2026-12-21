@@ -1,9 +1,9 @@
 <script lang="ts">
   import * as Breadcrumb from "$lib/components/ui/breadcrumb/index.js";
   import * as Chart from "$lib/components/ui/chart/index.js";
-  import StatTooltip from "$lib/components/StatTooltip.svelte";
-  import type { EntityDailyStatistic } from "$lib/types/api";
-  import { formatContracts, formatMoneyRounded } from "$lib/utils";
+  import { buildContractSearchUrl } from "$lib/search-params";
+  import type { EntityDailyStatistic, EntityRole } from "$lib/types/api";
+  import { formatMoneyRounded } from "$lib/utils";
   import { sumStatistics } from "./statistics";
   import { ChartColumn } from "@lucide/svelte";
   import {
@@ -23,18 +23,34 @@
     type ChartState,
     type TextProps,
   } from "layerchart";
+  import { untrack } from "svelte";
   import { cubicInOut, cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import EntityGridCard from "./EntityGridCard.svelte";
   import MetricTabs from "./MetricTabs.svelte";
+  import StatTooltip from "./StatTooltip.svelte";
+  import { TOOLTIP_CLOSE_DELAY, tooltipOwner } from "./tooltips.svelte";
+
+  const id = $props.id();
 
   type View = { unit: "years" | "months" | "days"; start: CalendarDate; end: CalendarDate };
 
-  const { daily }: { daily: EntityDailyStatistic[] } = $props();
+  const {
+    daily,
+    role,
+    entityId,
+  }: {
+    daily: EntityDailyStatistic[];
+    role: EntityRole;
+    entityId: string;
+  } = $props();
 
   let metric = $state<"amount" | "count">("amount");
   let selected = $state<View>();
   let context = $state<ChartState>();
+  // The bar whose tooltip was opened by a tap. It stays open until a tap outside, and a second tap on
+  // the bar drills down.
+  let pinned = $state<string>();
 
   const rows = $derived(daily.map((row) => ({ ...row, date: parseDate(row.date) })));
   const years = $derived(rows.map((row) => row.date.year));
@@ -52,11 +68,17 @@
     while (start.compare(view.end) <= 0) {
       const end = start.add({ [view.unit]: 1 });
       const inBar = rows.filter((row) => row.date.compare(start) >= 0 && row.date.compare(end) < 0);
-      result.push({ key: start.toString(), date: start, ...sumStatistics(inBar) });
+      result.push({
+        key: start.toString(),
+        date: start,
+        lastDate: end.subtract({ days: 1 }),
+        ...sumStatistics(inBar),
+      });
       start = end;
     }
     return result;
   });
+  type Bar = (typeof bars)[number];
 
   const showMonths = (date: CalendarDate) =>
     (selected = { unit: "months", start: startOfYear(date), end: endOfYear(date) });
@@ -64,6 +86,42 @@
     (selected = { unit: "days", start: startOfMonth(date), end: endOfMonth(date) });
 
   const canDrill = (bar?: { count: number }) => view.unit !== "days" && !!bar?.count;
+
+  function drill(bar: Bar) {
+    unpin();
+    if (view.unit === "years") showMonths(bar.date);
+    else showDays(bar.date);
+  }
+
+  function pin(event: MouseEvent, bar: Bar) {
+    // The chart can't show another bar's tooltip while one is pinned.
+    pinned = undefined;
+    context?.tooltip.show(event, bar);
+    pinned = bar.key;
+  }
+
+  function unpin() {
+    pinned = undefined;
+    context?.tooltip.hide();
+  }
+
+  function clickBar(event: MouseEvent, bar: Bar) {
+    const isTap = pinned || context?.tooltip.pointerType === "touch";
+    if (isTap && pinned !== bar.key) pin(event, bar);
+    else if (canDrill(bar)) drill(bar);
+  }
+
+  function clickOutside(event: MouseEvent) {
+    const target = event.target as Element;
+    if (pinned && !target.closest(".lc-tooltip-rect, .lc-tooltip-root")) unpin();
+  }
+
+  const searchUrl = (bar: Bar) =>
+    buildContractSearchUrl({
+      [role]: entityId,
+      startPublicationDate: bar.date.toString(),
+      endPublicationDate: bar.lastDate.toString(),
+    });
 
   const formatDate = (date: CalendarDate, options: Intl.DateTimeFormatOptions) =>
     date.toDate("UTC").toLocaleDateString("pt-PT", { timeZone: "UTC", ...options });
@@ -95,7 +153,8 @@
     return value < 100_000 ? formatMoneyRounded(value) : compactMoney.format(value / 100);
   };
 
-  const labelStyle = { fontSize: "12px", fontWeight: "600" } as CSSStyleDeclaration;
+  const labelHeight = 12;
+  const labelStyle = { fontSize: `${labelHeight}px`, fontWeight: "600" } as CSSStyleDeclaration;
   const labelOffset = 8;
 
   const labelled = $derived.by(() => {
@@ -122,7 +181,25 @@
     const visible = occlude(boxes, (box) => box.rect, { priority: (box) => box.priority });
     return new Set(visible.map((box) => box.key));
   });
+
+  const tooltipGap = 8;
+
+  // The tooltip opens above the bar and its label, or above the pointer when that is higher, as a
+  // click meant for the bar would otherwise hit the link. It only moves when the bar changes, so
+  // the pointer can reach it.
+  const tooltipPosition = $derived.by(() => {
+    const bar = context?.tooltip.data;
+    if (!context || !bar) return;
+    const { yScale, padding, tooltip } = context;
+    const barTop = yScale(bar[metric]) + padding.top;
+    const labelTop = labelled.has(bar.key) ? barTop - labelOffset - labelHeight : barTop;
+    const pointerY = untrack(() => tooltip.y);
+    const bottom = Math.min(labelTop, pointerY) - tooltipGap;
+    return { offset: barTop - bottom, gapAbovePlot: Math.max(0, padding.top - bottom) };
+  });
 </script>
+
+<svelte:document onclick={clickOutside} />
 
 {#snippet barLabel({ data, textProps }: { data: { data: { key: string } }; textProps: TextProps })}
   {#if labelled.has(data.data.key)}
@@ -152,7 +229,9 @@
         <p
           class="text-muted-foreground col-start-1 row-start-1"
           transition:fade={{ duration: 100 }}>
-          Clique numa barra para ver os meses
+          <span class="pointer-coarse:hidden">Clique</span>
+          <span class="not-pointer-coarse:hidden">Toque duas vezes</span>
+          numa barra para ver os meses
         </p>
       {:else}
         <div class="col-start-1 row-start-1" transition:fade={{ duration: 100 }}>
@@ -178,6 +257,7 @@
   {/snippet}
   <Chart.Container
     config={{}}
+    onpointerenter={() => (tooltipOwner.id = id)}
     class={[
       "aspect-auto h-64",
       canDrill(context?.tooltip.data) && "[&_.lc-tooltip-rect]:cursor-pointer",
@@ -198,11 +278,9 @@
         children: barLabel,
       }}
       tooltipContext={{
-        onclick: (_, { data }) => {
-          if (!canDrill(data)) return;
-          if (view.unit === "years") showMonths(data.date);
-          else showDays(data.date);
-        },
+        hideDelay: TOOLTIP_CLOSE_DELAY,
+        locked: !!pinned,
+        onclick: (event, { data }) => clickBar(event, data),
       }}
       props={{
         bars: {
@@ -218,16 +296,31 @@
         highlight: { area: { motion: { type: "tween", duration: 150, easing: cubicOut } } },
       }}>
       {#snippet tooltip()}
-        <Tooltip.Root variant="none" motion="none" contained="window">
-          {#snippet children({ data })}
-            {@const amount = formatMoneyRounded(data.amount)}
-            {@const count = formatContracts(data.count)}
-            <StatTooltip
-              label={formatDate(data.date, tooltipFormats[view.unit])}
-              value={metric === "amount" ? amount : count}
-              detail={metric === "amount" ? count : amount} />
-          {/snippet}
-        </Tooltip.Root>
+        <!-- The tooltip closes with a delay, so its bar can be gone after changing the view -->
+        {#if tooltipOwner.id === id && bars.includes(context?.tooltip.data)}
+          <Tooltip.Root
+            x="data"
+            y="data"
+            anchor="bottom"
+            yOffset={tooltipPosition?.offset}
+            variant="none"
+            motion="none"
+            contained="window"
+            pointerEvents>
+            {#snippet children({ data })}
+              <StatTooltip
+                label={formatDate(data.date, tooltipFormats[view.unit])}
+                statistic={data}
+                {metric}
+                href={data.count ? searchUrl(data) : undefined} />
+              <!-- The bars ignore the pointer above the plot, so this keeps the tooltip open there -->
+              <div
+                class="absolute inset-x-0 top-full"
+                style:height="{tooltipPosition?.gapAbovePlot}px">
+              </div>
+            {/snippet}
+          </Tooltip.Root>
+        {/if}
       {/snippet}
     </BarChart>
   </Chart.Container>
