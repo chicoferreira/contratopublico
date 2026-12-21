@@ -51,6 +51,7 @@
       <EntitySummary
         {total}
         {role}
+        amountRank={stats.amountRank}
         biggestContract={stats.biggestContracts[0]}
         counterpartyTotal={stats.counterpartyTotal} />
       {#key role}

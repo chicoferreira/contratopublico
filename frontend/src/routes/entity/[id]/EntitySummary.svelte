@@ -12,11 +12,13 @@
   const {
     total,
     role,
+    amountRank,
     biggestContract,
     counterpartyTotal,
   }: {
     total: EntityStatistic;
     role: EntityRole;
+    amountRank: number | null;
     biggestContract: EntityContract;
     counterpartyTotal: EntityCounterpartyTotal;
   } = $props();
@@ -46,9 +48,17 @@
     title={counterpartyTitle}
     value={formatNumber(counterpartyTotal.entities)}
     detail={average ? `Média de ${formatDecimal(average)} contratos por entidade` : undefined} />
-  <StatCard
-    icon={Trophy}
-    title="Maior contrato"
-    value={formatMoneyRounded(biggestAmount)}
-    detail={total.amount ? `${formatPercentage(biggestShare)} do valor total` : undefined} />
+  {#if amountRank}
+    <StatCard
+      icon={Trophy}
+      title="Ranking por valor total"
+      value="{formatNumber(amountRank)}.ª posição"
+      detail="Entre as entidades {role === 'contracting' ? 'contratantes' : 'contratadas'}" />
+  {:else}
+    <StatCard
+      icon={Trophy}
+      title="Maior contrato"
+      value={formatMoneyRounded(biggestAmount)}
+      detail={total.amount ? `${formatPercentage(biggestShare)} do valor total` : undefined} />
+  {/if}
 </div>

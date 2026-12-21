@@ -257,6 +257,7 @@ export interface EntityRoleStatistics {
   counterpartyTotal: EntityCounterpartyTotal;
   biggestCounterparties: EntityCounterpartyStatistic[];
   frequentCounterparties: EntityCounterpartyStatistic[];
+  amountRank: number | null;
 }
 
 export interface EntityCounterpartyTotal extends EntityStatistic {

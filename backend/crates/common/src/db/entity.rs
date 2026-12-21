@@ -45,6 +45,7 @@ pub struct EntityRoleStatistics {
     pub counterparty_total: EntityCounterpartyTotal,
     pub biggest_counterparties: Vec<EntityCounterpartyStatistic>,
     pub frequent_counterparties: Vec<EntityCounterpartyStatistic>,
+    pub amount_rank: Option<i64>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -545,6 +546,27 @@ mod tests {
         let total = &contracting.counterparty_total;
 
         assert_eq!((total.entities, total.count, total.amount), (2, 3, 1100));
+
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn entities_are_ranked_by_amount_within_each_role(pg_pool: PgPool) -> sqlx::Result<()> {
+        let db = ContractDatabase::new(pg_pool);
+        let contracts = [
+            contract(1, 1, 300, contracting("A"), contracted("B")),
+            contract(2, 1, 300, contracting("A"), contracted("C")),
+            contract(3, 1, 200, contracting("A"), contracted("D")),
+        ];
+        insert(&db, contracts).await?;
+
+        for (id, rank) in [("B", 1), ("C", 1), ("D", 3)] {
+            let contracted = db.get_entity(id).await?.unwrap().contracted.unwrap();
+            assert_eq!(contracted.amount_rank, Some(rank), "{id}");
+        }
+
+        let contracting = db.get_entity("A").await?.unwrap().contracting.unwrap();
+        assert_eq!(contracting.amount_rank, Some(1));
 
         Ok(())
     }

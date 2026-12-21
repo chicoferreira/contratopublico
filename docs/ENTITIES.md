@@ -36,6 +36,8 @@ Now that we have a stable way to identify each entity, we can compute the statis
 | `entity_names`           | the most common names        | `entity_id`, `description`                    | `count`           |
 | `entity_portal_ids`      | its pages on Portal BASE     | `entity_id`, `portal_id`                      | `count`           |
 
+`entity_totals` has the entity's totals in each role. The page also uses it to rank the entity by amount, by counting how many entities have a higher one. The lower the rank, the longer the count takes, so only the top 1000 of each role are ranked, and the page shows the biggest contract for the rest.
+
 `entity_daily` has one row for each day the entity made contracts, with how many it made that day and their total value. The frontend then groups them in months and years.
 
 `entity_contract_types` and `entity_procedure_types` do the same per contract type and per procedure type.
