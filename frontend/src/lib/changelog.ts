@@ -9,6 +9,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-21",
+    html: "As estatísticas de cada entidade têm agora ligações para os respetivos contratos na pesquisa.",
+    refs: [{ issue: 102 }, { pr: 111 }],
+  },
+  {
     date: "2026-12-17",
     announcement: "É agora possível pesquisar entidades.",
     html: "É agora possível pesquisar entidades numa página semelhante à de pesquisa de contratos.",
