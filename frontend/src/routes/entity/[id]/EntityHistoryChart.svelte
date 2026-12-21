@@ -267,7 +267,7 @@
       data={bars}
       x="key"
       yNice={4}
-      padding={{ top: 20, right: 4, bottom: 20, left: (auto) => Math.max(auto, 56) }}
+      padding={{ top: 20, right: 4, bottom: 20, left: 56 }}
       series={[{ key: metric, color: "var(--primary)" }]}
       labels={{
         placement: "outside",
