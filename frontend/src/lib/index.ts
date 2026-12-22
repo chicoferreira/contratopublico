@@ -1,5 +1,6 @@
 import {
   type CpvList,
+  type EntityName,
   type GetContractResponse,
   type GetEntityResponse,
   type LocationNode,
@@ -76,6 +77,11 @@ export function getContract(id: number, fetchFn = fetch): Promise<ApiResult<GetC
 
 export function getEntity(id: string, fetchFn = fetch): Promise<ApiResult<GetEntityResponse>> {
   return apiFetch(fetchFn, `/api/entity/${encodeURIComponent(id)}`);
+}
+
+export function fetchEntityNames(ids: string[], fetchFn = fetch): Promise<ApiResult<EntityName[]>> {
+  const params = new URLSearchParams(ids.map((id) => ["ids", id]));
+  return apiFetch(fetchFn, `/api/entity/names?${params}`);
 }
 
 export function fetchStatistics(fetchFn = fetch): Promise<ApiResult<Statistics>> {

@@ -7,7 +7,7 @@ members = ["crates/api", "crates/common", "crates/scraper"]
 serde = { version = "1.0.229", features = ["derive"] }
 tokio = { version = "1.54.1", features = ["full", "tracing"] }
 axum = "0.8.9"
-axum-extra = { version = "0.12.6", features = ["typed-header"] }
+axum-extra = { version = "0.12.6", features = ["query", "typed-header"] }
 tracing-subscriber = { version = "0.3.23", features = ["serde", "json", "env-filter"] }
 jiff = { version = "1.1.0", features = ["serde"] }
 jiff-sqlx = { version = "1.0.0", features = ["postgres"] }

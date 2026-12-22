@@ -23,6 +23,14 @@ pub struct Entity {
     pub contracted: Option<EntityRoleStatistics>,
 }
 
+/// Only what's needed to show which entity an id is.
+#[derive(Debug, Serialize)]
+pub struct EntityName {
+    pub id: String,
+    pub name: String,
+    pub nif: Option<String>,
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 pub struct EntityFoundName {
     pub name: String,
@@ -137,6 +145,13 @@ impl ContractDatabase {
             .await?;
 
         Ok(entity.map(|entity| entity.0))
+    }
+
+    /// Omits the ids that don't belong to any entity.
+    pub async fn get_entity_names(&self, ids: &[String]) -> sqlx::Result<Vec<EntityName>> {
+        sqlx::query_file_as!(EntityName, "queries/get_entity_names.sql", ids)
+            .fetch_all(&self.pool)
+            .await
     }
 
     pub async fn list_queued_entities(&self, limit: i64) -> sqlx::Result<Vec<String>> {
