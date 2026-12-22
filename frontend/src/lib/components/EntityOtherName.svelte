@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { itemRanges } from "$lib/highlight";
   import type { SearchedEntity } from "$lib/types/api";
   import Highlighted from "./Highlighted.svelte";
 
@@ -14,7 +15,6 @@
     <Highlighted
       class="text-foreground font-medium"
       content={entity.otherNames[index]}
-      ranges={entity.matchingRanges.otherNames}
-      {index} />
+      ranges={itemRanges(entity.matchingRanges, index).otherNames} />
   </p>
 {/if}

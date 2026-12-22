@@ -10,9 +10,9 @@
     FileText,
     MapPin,
     Signature,
-    Tag,
     Users,
   } from "@lucide/svelte";
+  import ContractCpvs from "./ContractCpvs.svelte";
   import GridCardTitle from "./GridCardTitle.svelte";
   import GridSubCard from "./GridSubCard.svelte";
   import GridSubCardList from "./GridSubCardList.svelte";
@@ -403,15 +403,7 @@
           {/if}
         </GridCardTitleList>
 
-        <GridCardTitleList title="CPVs" icon={Tag} elements={contract.cpvs}>
-          {#snippet renderElement(cpv)}
-            <GridSubCard class="text-sm">
-              <span class="font-semibold">{cpv.code}</span>
-              <span class="text-muted-foreground ml-2">{cpv.designation}</span>
-            </GridSubCard>
-          {/snippet}
-          Sem códigos CPV associados
-        </GridCardTitleList>
+        <ContractCpvs cpvs={contract.cpvs} />
       </div>
 
       <div class="grid grid-cols-1 gap-4">

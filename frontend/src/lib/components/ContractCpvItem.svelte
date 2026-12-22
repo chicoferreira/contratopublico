@@ -5,19 +5,12 @@
   import { onMount } from "svelte";
   import * as Breadcrumb from "$lib/components/ui/breadcrumb";
   import { cn } from "$lib/utils";
-  import type { MatchingRange } from "$lib/types/api";
+  import type { Cpv } from "$lib/types/api";
+  import type { FieldRanges } from "$lib/highlight";
   import InfoPopoverItem from "./InfoPopoverItem.svelte";
   import Highlighted from "./Highlighted.svelte";
 
-  let {
-    cpv,
-    index,
-    ranges,
-  }: {
-    cpv: { code: string; designation: string };
-    index: number;
-    ranges: Record<string, MatchingRange[]>;
-  } = $props();
+  let { cpv, ranges }: { cpv: Cpv; ranges: FieldRanges } = $props();
 
   let tree = $state.raw<Tree>();
   let picked = $state<string>();
@@ -45,13 +38,13 @@
               type="button"
               aria-current={code === selected ? "true" : undefined}
               class={cn(
-                "hover:text-foreground cursor-pointer tabular-nums",
-                code === selected && "text-foreground",
+                "tabular-nums",
+                code === selected ? "text-foreground" : "hover:text-foreground cursor-pointer",
                 code === cpv.code && "font-semibold",
               )}
               onclick={() => (picked = code)}>
               {#if code === cpv.code}
-                <Highlighted content={code} ranges={ranges["cpvs.code"]} {index} />
+                <Highlighted content={code} ranges={ranges["cpvs.code"]} />
               {:else}
                 {code}
               {/if}
@@ -62,7 +55,7 @@
     </Breadcrumb.Root>
   {/snippet}
   {#if isOwn}
-    <Highlighted content={cpv.designation} ranges={ranges["cpvs.designation"]} {index} />
+    <Highlighted content={cpv.designation} ranges={ranges["cpvs.designation"]} />
   {:else}
     {tree?.nodes.get(selected)?.name}
   {/if}
