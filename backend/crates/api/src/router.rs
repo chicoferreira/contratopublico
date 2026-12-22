@@ -12,11 +12,15 @@ use axum::{
 };
 use axum_extra::{
     TypedHeader,
+    extract::Query,
     headers::{CacheControl, ContentType},
 };
 use common::{
     SearchableContract, SearchableEntity, cpv,
-    db::{entity::Entity, statistics::Statistics},
+    db::{
+        entity::{Entity, EntityName},
+        statistics::Statistics,
+    },
 };
 use garde::Validate;
 use serde::Deserialize;
@@ -46,6 +50,7 @@ pub fn router(state: AppState, blocklist: Arc<Blocklist>, rate_limits: Vec<RateL
             Router::new()
                 .route("/api/contract/search", post(search))
                 .route("/api/entity/search", post(search_entities))
+                .route("/api/entity/names", get(entity_names))
                 .route("/api/contract/{id}", get(contract))
                 .route("/api/entity/{id}", get(entity))
                 .route_layer(RateLimitLayer::new(rate_limits)),
@@ -168,4 +173,20 @@ pub async fn entity(
     Path(id): Path<String>,
 ) -> Result<Json<Option<Entity>>, AppError> {
     Ok(Json(state.get_entity(&id).await?))
+}
+
+#[derive(Debug, Deserialize, Validate)]
+pub struct EntityNamesQuery {
+    #[serde(default)]
+    #[garde(length(min = 1, max = 20), inner(length(chars, max = 256)))]
+    pub ids: Vec<String>,
+}
+
+#[axum::debug_handler]
+pub async fn entity_names(
+    State(state): State<AppState>,
+    Query(query): Query<EntityNamesQuery>,
+) -> Result<Json<Vec<EntityName>>, AppError> {
+    query.validate()?;
+    Ok(Json(state.get_entity_names(&query.ids).await?))
 }

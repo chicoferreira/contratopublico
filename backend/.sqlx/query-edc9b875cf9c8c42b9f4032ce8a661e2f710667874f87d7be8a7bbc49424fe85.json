@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.entity_id AS id, (\n    SELECT n.description\n    FROM entity_names n\n    WHERE n.entity_id = d.entity_id\n    ORDER BY n.count DESC, n.description\n    LIMIT 1\n) AS \"name!\", d.nif\nFROM entity_details d\nWHERE d.entity_id = ANY($1)\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "entity_details",
+            "name": "entity_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "nif",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "entity_details",
+            "name": "nif"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      true
+    ]
+  },
+  "hash": "edc9b875cf9c8c42b9f4032ce8a661e2f710667874f87d7be8a7bbc49424fe85"
+}

@@ -10,12 +10,10 @@ const BACKEND_URL = env.BACKEND_URL || "http://localhost:3000";
 // In SSR the svelte fetch function will run this function automatically without doing any network calls.
 // In production and client-side we use rpxy and will redirect /api client fetch requests to the backend
 
-async function proxyRequest(method: string, path: string, request: Request, isSubRequest: boolean) {
+async function proxyRequest(method: string, url: URL, request: Request, isSubRequest: boolean) {
   if (!dev && !isSubRequest) {
     error(404, "Not Found");
   }
-
-  const url = `${BACKEND_URL}/api/${path}`;
 
   const headers = new Headers(request.headers);
   headers.set("accept-encoding", "identity");
@@ -26,13 +24,13 @@ async function proxyRequest(method: string, path: string, request: Request, isSu
     options.body = await request.text();
   }
 
-  return await fetch(url, options);
+  return await fetch(`${BACKEND_URL}${url.pathname}${url.search}`, options);
 }
 
-export const GET: RequestHandler = async ({ params, request, isSubRequest }) => {
-  return await proxyRequest("GET", params.path, request, isSubRequest);
+export const GET: RequestHandler = async ({ url, request, isSubRequest }) => {
+  return await proxyRequest("GET", url, request, isSubRequest);
 };
 
-export const POST: RequestHandler = async ({ params, request, isSubRequest }) => {
-  return await proxyRequest("POST", params.path, request, isSubRequest);
+export const POST: RequestHandler = async ({ url, request, isSubRequest }) => {
+  return await proxyRequest("POST", url, request, isSubRequest);
 };

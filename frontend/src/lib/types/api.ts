@@ -216,6 +216,12 @@ export interface SearchableEntity {
 
 export type SearchedEntity = SearchableEntity & MatchingRanges;
 
+export interface EntityName {
+  id: string;
+  name: string;
+  nif: string | null;
+}
+
 export type GetContractResponse = Contract | null;
 
 export namespace Sort {

@@ -26,6 +26,12 @@ impl From<JsonRejection> for AppError {
     }
 }
 
+impl From<garde::Report> for AppError {
+    fn from(report: garde::Report) -> Self {
+        Self::InvalidRequest(report.to_string().trim_end().to_owned())
+    }
+}
+
 pub struct ValidJson<T>(pub Valid<T>);
 
 impl<S, T> FromRequest<S> for ValidJson<T>
@@ -39,10 +45,7 @@ where
 
     async fn from_request(request: Request, state: &S) -> Result<Self, Self::Rejection> {
         let Json(value) = Json::<T>::from_request(request, state).await?;
-        Unvalidated::new(value)
-            .validate()
-            .map(ValidJson)
-            .map_err(|report| AppError::InvalidRequest(report.to_string().trim_end().to_owned()))
+        Ok(Self(Unvalidated::new(value).validate()?))
     }
 }
 

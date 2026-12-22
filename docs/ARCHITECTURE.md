@@ -128,5 +128,6 @@ The API is an [axum](https://github.com/tokio-rs/axum) server, with its routes i
 | `POST /api/entity/search`             | Meilisearch `entities` index                      |
 | `GET /api/contract/{id}`              | Postgres `contracts`                              |
 | `GET /api/entity/{id}`                | Postgres [entity tables](ENTITIES.md#statistics)  |
+| `GET /api/entity/names`               | Postgres [entity tables](ENTITIES.md#statistics)  |
 | `GET /api/statistics`                 | Memory, recomputed every 15 minutes from Postgres |
 | `GET /api/cpvs`, `GET /api/locations` | Static data built into the binary                 |

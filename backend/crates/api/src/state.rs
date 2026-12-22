@@ -6,7 +6,11 @@ use std::{
 use anyhow::Context;
 use common::{
     Contract, SearchableContract, SearchableEntity,
-    db::{ContractDatabase, entity::Entity, statistics::Statistics},
+    db::{
+        ContractDatabase,
+        entity::{Entity, EntityName},
+        statistics::Statistics,
+    },
     searchdb::SearchDatabase,
 };
 use meilisearch_sdk::{
@@ -277,6 +281,13 @@ impl AppState {
     pub async fn get_contract(&self, id: u64) -> AppResult<Option<Contract>> {
         self.contract_database
             .get_contract(id)
+            .await
+            .map_err(Into::into)
+    }
+
+    pub async fn get_entity_names(&self, ids: &[String]) -> AppResult<Vec<EntityName>> {
+        self.contract_database
+            .get_entity_names(ids)
             .await
             .map_err(Into::into)
     }
