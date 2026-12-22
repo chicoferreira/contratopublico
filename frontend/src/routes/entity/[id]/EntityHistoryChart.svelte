@@ -29,7 +29,7 @@
   import EntityGridCard from "./EntityGridCard.svelte";
   import MetricTabs from "./MetricTabs.svelte";
   import StatTooltip from "./StatTooltip.svelte";
-  import { TOOLTIP_CLOSE_DELAY, tooltipOwner } from "./tooltips.svelte";
+  import { TOOLTIP_CLOSE_DELAY, tooltipOwner } from "$lib/tooltips.svelte";
 
   const id = $props.id();
 
