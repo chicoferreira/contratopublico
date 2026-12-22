@@ -16,11 +16,9 @@ Grouping by the name doesn't work either. An entity's name isn't consistent betw
 
 With all this in mind, the id is chosen in this order:
 
-1. If it has a NIF, the id is the NIF, keeping only its letters, digits and dashes, in uppercase, and dropping the `PT` prefix when it's followed by 9 digits.
+1. If it has a NIF, the id is the NIF in uppercase, keeping only its letters, digits and dashes. Portuguese, Spanish and Dutch NIFs are also written in a single way, so `PT500100100` becomes `500100100`, `ES-B98938541` becomes `B98938541` and `814614723B01` becomes `NL814614723B01`. Other NIFs are left as they are, since without their dashes or prefix they could be mistaken for a Portuguese one.
 2. If it has no NIF, but the contract comes from [Portal BASE](ARCHITECTURE.md#data-sources), the id is `p-` followed by the entity's Portal BASE id, so no conflict arises with NIFs.
 3. Otherwise, it gets no id and no page, since we can't group it reliably. Its contracts show its name without a link instead.
-
-In the long run, we could improve the grouping by, for example, handling more variations of the same NIF (like `ES-B98938541` and `B98938541`).
 
 ## Statistics
 

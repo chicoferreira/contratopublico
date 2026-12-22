@@ -586,12 +586,35 @@ fn nif_entity_id(nif: &str) -> Option<String> {
     }
 
     // Drop the PT of a Portuguese NIF, so "PT500074372" and "500074372" are the same entity
-    match nif.strip_prefix("PT") {
-        Some(digits) if digits.len() == 9 && digits.chars().all(|c| c.is_ascii_digit()) => {
-            Some(digits.to_string())
-        }
-        _ => Some(nif),
+    let portuguese = nif.strip_prefix("PT").unwrap_or(&nif);
+    if is_digits(portuguese, 9) {
+        return Some(portuguese.to_string());
     }
+
+    // Other countries' ids can only lose their dashes and prefix when their letters tell the country,
+    // as one with only digits, like "06-1821721", could turn into another entity's Portuguese NIF
+    let compact = nif.replace('-', "");
+
+    // Spanish NIFs have 9 characters, with a letter at the start, the end or both
+    let spanish = compact.strip_prefix("ES").unwrap_or(&compact);
+    if spanish.len() == 9 && is_digits(&spanish[1..8], 7) && !is_digits(spanish, 9) {
+        return Some(spanish.to_string());
+    }
+
+    // Dutch VAT numbers have 9 digits, a B and 2 digits
+    let dutch = compact.strip_prefix("NL").unwrap_or(&compact);
+    if let Some((number, suffix)) = dutch.split_once('B')
+        && is_digits(number, 9)
+        && is_digits(suffix, 2)
+    {
+        return Some(format!("NL{dutch}"));
+    }
+
+    Some(nif)
+}
+
+fn is_digits(s: &str, len: usize) -> bool {
+    s.len() == len && s.bytes().all(|b| b.is_ascii_digit())
 }
 
 fn api_contestants(contestants: &Option<Vec<Text>>) -> Vec<Entity> {
@@ -893,8 +916,19 @@ mod tests {
         let cases = [
             ("500077568", Some("500077568")),
             ("PT500074372", Some("500074372")),
-            ("ES-B98938541", Some("ES-B98938541")),
             ("B98938541", Some("B98938541")),
+            ("ES-B98938541", Some("B98938541")),
+            ("B-46193827", Some("B46193827")),
+            ("ES-A-17225178", Some("A17225178")),
+            ("W-0021849-E", Some("W0021849E")),
+            ("36510075-J", Some("36510075J")),
+            ("Y0331164-R", Some("Y0331164R")),
+            ("814614723B01", Some("NL814614723B01")),
+            ("NL814614723B01", Some("NL814614723B01")),
+            // Would look like a Portuguese NIF without the dash
+            ("06-1821721", Some("06-1821721")),
+            ("GB414435966", Some("GB414435966")),
+            ("ES", Some("ES")),
             ("pt 500 074 372", Some("500074372")),
             ("PT5000743720", Some("PT5000743720")),
             ("47-4577320", Some("47-4577320")),
