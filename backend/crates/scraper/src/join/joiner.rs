@@ -2,14 +2,14 @@ use std::collections::HashSet;
 
 use anyhow::Context;
 use common::{
-    Contract, ContractEntity, ContractSource, ContractType, Currency, Document, Entity,
-    ProcedureType,
+    Contract, ContractCpv, ContractEntity, ContractSource, ContractType, Currency, Document,
+    Entity, ProcedureType,
     cpv::CpvCode,
     db::ContractRole,
     eforms::{EntityActivity, EntityType},
     location::{Country, ExecutionPlace, Municipality, Region},
 };
-use itertools::Itertools;
+use itertools::{Itertools, izip};
 use jiff::civil::Date;
 
 use crate::sources::{
@@ -20,6 +20,7 @@ use crate::sources::{
 
 const DIRECT_AWARD_NOT_APPLICABLE: &str = "Não aplicável";
 const FRAMEWORK_AGREEMENT_NOT_APPLICABLE: &str = "Não aplicável.";
+const CPV_VALUE_UNSET: &str = "Inexistente";
 const EXECUTION_PLACE_PLACEHOLDERS: [&str; 3] = [
     "Todos",
     "Distrito não determinado",
@@ -69,7 +70,10 @@ pub fn join_contract(sources: Sources) -> anyhow::Result<JoinedContract> {
         ),
         contracting: contracting.iter().map(|e| e.entity.clone()).collect(),
         contracted: contracted.iter().map(|e| e.entity.clone()).collect(),
-        cpvs: sources.try_api_first(|c| api_cpvs(&c.cpvs), |c| parse_portal_cpvs(&c.cpvs))?,
+        cpvs: sources.try_api_first(
+            |c| api_cpvs(&c.cpvs),
+            |c| parse_portal_cpvs(&c.cpvs, &c.cpvs_value, &c.cpvs_type),
+        )?,
         regime: sources.api_first_option(
             |c| c.regime.non_empty(),
             |c| c.regime.as_deref().map(String::from),
@@ -335,12 +339,25 @@ fn optional_currency(euros: f64) -> Option<Currency> {
     (euros != 0.0).then(|| euros_to_currency(euros))
 }
 
-fn api_cpvs(cpvs: &Option<Vec<BaseApiCpv>>) -> anyhow::Result<Vec<CpvCode>> {
+fn api_cpvs(cpvs: &Option<Vec<BaseApiCpv>>) -> anyhow::Result<Vec<ContractCpv>> {
     cpvs.iter()
         .flatten()
-        .unique_by(|cpv| &cpv.code)
-        .map(|cpv| parse_cpv(&cpv.code))
+        .map(|cpv| {
+            Ok(ContractCpv {
+                code: parse_cpv(&cpv.code)?,
+                value: optional_currency(cpv.value),
+                main: parse_api_cpv_kind(&cpv.kind)?,
+            })
+        })
         .collect()
+}
+
+fn parse_api_cpv_kind(kind: &str) -> anyhow::Result<bool> {
+    match kind.trim() {
+        "Principal" => Ok(true),
+        "Complementar" => Ok(false),
+        _ => anyhow::bail!("Unknown CPV type: {kind}"),
+    }
 }
 
 fn parse_cpv(code: &str) -> anyhow::Result<CpvCode> {
@@ -732,11 +749,51 @@ fn parse_portal_list(list: &str, separator: &str) -> Vec<String> {
         .collect()
 }
 
-fn parse_portal_cpvs(codes: &str) -> anyhow::Result<Vec<CpvCode>> {
-    parse_portal_list(codes, " | ")
-        .iter()
-        .map(|code| parse_cpv(code))
+fn parse_portal_cpvs(codes: &str, values: &str, kinds: &str) -> anyhow::Result<Vec<ContractCpv>> {
+    if codes.trim().is_empty() {
+        return Ok(vec![]);
+    }
+
+    let codes = codes.split('|').collect_vec();
+    let values = values.split('|').collect_vec();
+    let kinds = kinds.split('|').collect_vec();
+    anyhow::ensure!(
+        codes.len() == values.len() && codes.len() == kinds.len(),
+        "CPV codes, values and types don't match: {codes:?}, {values:?}, {kinds:?}"
+    );
+
+    izip!(codes, values, kinds)
+        .map(|(code, value, kind)| {
+            Ok(ContractCpv {
+                code: parse_cpv(code)?,
+                value: parse_portal_cpv_value(value)?,
+                main: parse_portal_cpv_kind(kind)?,
+            })
+        })
         .collect()
+}
+
+fn parse_portal_cpv_kind(kind: &str) -> anyhow::Result<bool> {
+    match kind.trim() {
+        "Principal" => Ok(true),
+        "Suplementar" | "-" => Ok(false),
+        _ => anyhow::bail!("Unknown CPV type: {kind}"),
+    }
+}
+
+fn parse_portal_cpv_value(value: &str) -> anyhow::Result<Option<Currency>> {
+    let value = value.trim();
+    if value == CPV_VALUE_UNSET {
+        return Ok(None);
+    }
+
+    // 61428.54 € or 1.006E7 €
+    let euros = value
+        .trim_end_matches(" €")
+        .parse()
+        .with_context(|| format!("Invalid CPV value: {value}"))?;
+
+    Ok(optional_currency(euros))
 }
 
 #[cfg(test)]
@@ -877,6 +934,59 @@ mod tests {
         assert_eq!(parse_entity_type(&text(" ")).unwrap(), None);
         assert!(parse_entity_type(&text("Desconhecido")).is_err());
         assert!(parse_entity_activity(&text("Desconhecido")).is_err());
+    }
+
+    #[test]
+    fn parses_portal_cpvs() {
+        let codes = "44512000-2 | 42715000-1";
+        let values = "4585.0 €  | Inexistente";
+        let kinds = "Suplementar | Principal";
+
+        assert_eq!(
+            parse_portal_cpvs(codes, values, kinds).unwrap(),
+            [
+                ContractCpv {
+                    code: parse_cpv("44512000-2").unwrap(),
+                    value: Some(Currency(458500)),
+                    main: false,
+                },
+                ContractCpv {
+                    code: parse_cpv("42715000-1").unwrap(),
+                    value: None,
+                    main: true,
+                },
+            ]
+        );
+        assert_eq!(parse_portal_cpvs("", "", "").unwrap(), []);
+        assert!(parse_portal_cpvs(codes, "4585.0 €", kinds).is_err());
+        assert!(parse_portal_cpvs(codes, values, "Principal").is_err());
+    }
+
+    #[test]
+    fn parses_portal_cpv_values() {
+        for (value, cents) in [
+            ("59790.05 € ", Some(5979005)),
+            ("1.006E7 € ", Some(1006000000)),
+            ("-100113.9 € ", Some(-10011390)),
+            ("0.0 € ", None),
+            ("Inexistente", None),
+        ] {
+            let parsed = parse_portal_cpv_value(value).unwrap();
+            assert_eq!(parsed, cents.map(Currency), "{value}");
+        }
+        assert!(parse_portal_cpv_value("abc").is_err());
+    }
+
+    #[test]
+    fn parses_cpv_kinds() {
+        assert!(parse_api_cpv_kind("Principal").unwrap());
+        assert!(!parse_api_cpv_kind("Complementar").unwrap());
+        assert!(parse_api_cpv_kind("Outro").is_err());
+
+        assert!(parse_portal_cpv_kind("Principal").unwrap());
+        assert!(!parse_portal_cpv_kind("Suplementar").unwrap());
+        assert!(!parse_portal_cpv_kind(" - ").unwrap());
+        assert!(parse_portal_cpv_kind("Outro").is_err());
     }
 
     #[test]

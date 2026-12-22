@@ -1,5 +1,6 @@
 use common::{
-    Contract, ContractType, Cpv, Currency, DetailedExecutionPlace, Document, Entity, ProcedureType,
+    Contract, ContractType, Currency, DetailedCpv, DetailedExecutionPlace, Document, Entity,
+    ProcedureType,
 };
 use jiff::civil::Date;
 use serde::Serialize;
@@ -17,7 +18,7 @@ pub struct ContractDetails {
     pub description: Option<String>,
     pub contracting: Vec<Entity>,
     pub contracted: Vec<Entity>,
-    pub cpvs: Vec<Cpv>,
+    pub cpvs: Vec<DetailedCpv>,
     pub regime: Option<String>,
     pub contract_status: Option<String>,
     pub non_written_contract_justification_types: Vec<String>,
@@ -56,7 +57,7 @@ impl From<Contract> for ContractDetails {
             description: contract.description,
             contracting: contract.contracting,
             contracted: contract.contracted,
-            cpvs: contract.cpvs.into_iter().map(Cpv::from).collect(),
+            cpvs: contract.cpvs.into_iter().map(DetailedCpv::from).collect(),
             regime: contract.regime,
             contract_status: contract.contract_status,
             non_written_contract_justification_types: contract

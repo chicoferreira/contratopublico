@@ -42,12 +42,13 @@ pub struct BasePortalContract {
     /// Example: "Produtos farmacêuticos"
     pub cpvs_designation: Text,
 
-    /// The type of each CPV code, separated by `" | "` in the same order.
+    /// The type of each CPV code, separated by `" | "` in the same order. `"-"` when unset.
     /// Example: "Principal", "Suplementar | Principal"
     pub cpvs_type: Text,
 
-    /// The value of each CPV code, separated by `" | "` in the same order.
-    /// Example: "61428.54 € ", "4585.0 €  | 59790.0 € "
+    /// The value of each CPV code, separated by `" | "` in the same order. `"Inexistente"` when unset.
+    /// Unlike the other prices, it has no thousands separator and can use scientific notation.
+    /// Example: "61428.54 € ", "4585.0 €  | 59790.0 € ", "1.006E7 € ", "Inexistente"
     pub cpvs_value: Text,
 
     /// The date when the contract was signed, as `dd-mm-yyyy`.
