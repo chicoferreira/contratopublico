@@ -34,6 +34,51 @@ CREATE TYPE procedure_type AS ENUM (
     'excludedContracting'
 );
 
+CREATE TYPE entity_type AS ENUM (
+    'body-pl',
+    'body-pl-cga',
+    'body-pl-la',
+    'body-pl-ra',
+    'cga',
+    'def-cont',
+    'eu-ins-bod-ag',
+    'int-org',
+    'la',
+    'org-sub',
+    'org-sub-cga',
+    'org-sub-la',
+    'org-sub-ra',
+    'pub-undert',
+    'pub-undert-cga',
+    'pub-undert-la',
+    'pub-undert-ra',
+    'ra',
+    'spec-rights-entity'
+);
+
+CREATE TYPE entity_activity AS ENUM (
+    'airport',
+    'defence',
+    'econ-aff',
+    'education',
+    'electricity',
+    'env-pro',
+    'gas-heat',
+    'gas-oil',
+    'gen-pub',
+    'hc-am',
+    'health',
+    'port',
+    'post',
+    'pub-os',
+    'rail',
+    'rcr',
+    'soc-pro',
+    'solid-fuel',
+    'urttb',
+    'water'
+);
+
 CREATE TYPE contract_role AS ENUM ('contracting', 'contracted');
 
 CREATE TABLE contracts (
@@ -83,8 +128,8 @@ CREATE TABLE contract_entities (
     portal_id BIGINT,
     source contract_source NOT NULL,
     location TEXT,
-    entity_type TEXT,
-    activity TEXT,
+    entity_type entity_type,
+    activity entity_activity,
     sme BOOLEAN,
     -- Copied from contracts
     publication_date DATE NOT NULL,
@@ -285,8 +330,8 @@ CREATE TABLE entity_details (
     contract_id BIGINT NOT NULL,
     nif TEXT,
     location TEXT,
-    entity_type TEXT,
-    activity TEXT,
+    entity_type entity_type,
+    activity entity_activity,
     sme BOOLEAN
 );
 

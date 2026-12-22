@@ -198,8 +198,8 @@ impl AppState {
                 "nif",
                 "otherNames",
                 "location",
-                "entityType",
-                "activity",
+                "entityTypeLabel",
+                "activityLabel",
             ])
             .with_sortable_attributes(EntitySortField::SORTABLE_ATTRIBUTES)
             .with_pagination(PaginationSetting {

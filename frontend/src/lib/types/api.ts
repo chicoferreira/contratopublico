@@ -69,6 +69,49 @@ export type ContractType =
   | "partnership"
   | "other";
 
+export type EntityType =
+  | "body-pl"
+  | "body-pl-cga"
+  | "body-pl-la"
+  | "body-pl-ra"
+  | "cga"
+  | "def-cont"
+  | "eu-ins-bod-ag"
+  | "int-org"
+  | "la"
+  | "org-sub"
+  | "org-sub-cga"
+  | "org-sub-la"
+  | "org-sub-ra"
+  | "pub-undert"
+  | "pub-undert-cga"
+  | "pub-undert-la"
+  | "pub-undert-ra"
+  | "ra"
+  | "spec-rights-entity";
+
+export type EntityActivity =
+  | "airport"
+  | "defence"
+  | "econ-aff"
+  | "education"
+  | "electricity"
+  | "env-pro"
+  | "gas-heat"
+  | "gas-oil"
+  | "gen-pub"
+  | "hc-am"
+  | "health"
+  | "port"
+  | "post"
+  | "pub-os"
+  | "rail"
+  | "rcr"
+  | "soc-pro"
+  | "solid-fuel"
+  | "urttb"
+  | "water";
+
 export interface Entity {
   id: string | null;
   nif: string | null;
@@ -156,8 +199,10 @@ export interface SearchableEntity {
   otherNames: string[];
   nif: string | null;
   location: string | null;
-  entityType: string | null;
-  activity: string | null;
+  entityType: EntityType | null;
+  entityTypeLabel: string | null;
+  activity: EntityActivity | null;
+  activityLabel: string | null;
   sme: boolean | null;
   contracting: EntityStatistic | null;
   contracted: EntityStatistic | null;
@@ -225,8 +270,8 @@ export interface EntityResponse {
   name: string;
   nif: string | null;
   location: string | null;
-  entityType: string | null;
-  activity: string | null;
+  entityType: EntityType | null;
+  activity: EntityActivity | null;
   sme: boolean | null;
   foundNames: EntityFoundNameEntry[];
   foundPortalIds: EntityFoundPortalIdEntry[];
@@ -269,8 +314,8 @@ export interface EntityCounterpartyStatistic extends EntityStatistic {
   nif: string | null;
   name: string;
   location: string | null;
-  entityType: string | null;
-  activity: string | null;
+  entityType: EntityType | null;
+  activity: EntityActivity | null;
   sme: boolean | null;
 }
 

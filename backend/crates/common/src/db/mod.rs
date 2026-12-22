@@ -148,30 +148,28 @@ mod tests {
         Contract, ContractEntity, ContractSource, ContractType, CpvCode, Currency, Document,
         Entity, ProcedureType,
         db::{ContractDatabase, ContractRole},
+        eforms::{EntityActivity, EntityType},
         location::{Country, ExecutionPlace, Municipality},
     };
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn enum_labels_decode_from_sqlx_and_json(pg_pool: PgPool) -> sqlx::Result<()> {
-        let contract_types = "SELECT t FROM unnest(enum_range(NULL::contract_type)) t";
-        let procedure_types = "SELECT t FROM unnest(enum_range(NULL::procedure_type)) t";
-        let contract_types_json =
-            "SELECT to_json(t) FROM unnest(enum_range(NULL::contract_type)) t";
-        let procedure_types_json =
-            "SELECT to_json(t) FROM unnest(enum_range(NULL::procedure_type)) t";
+        macro_rules! assert_decodes {
+            ($($type:ty => $name:literal,)*) => {
+                $(sqlx::query_as::<_, ($type, Json<$type>)>(concat!(
+                    "SELECT t, to_json(t) FROM unnest(enum_range(NULL::", $name, ")) t"
+                ))
+                .fetch_all(&pg_pool)
+                .await?;)*
+            };
+        }
 
-        sqlx::query_scalar::<_, ContractType>(contract_types)
-            .fetch_all(&pg_pool)
-            .await?;
-        sqlx::query_scalar::<_, ProcedureType>(procedure_types)
-            .fetch_all(&pg_pool)
-            .await?;
-        sqlx::query_scalar::<_, Json<ContractType>>(contract_types_json)
-            .fetch_all(&pg_pool)
-            .await?;
-        sqlx::query_scalar::<_, Json<ProcedureType>>(procedure_types_json)
-            .fetch_all(&pg_pool)
-            .await?;
+        assert_decodes! {
+            ContractType => "contract_type",
+            ProcedureType => "procedure_type",
+            EntityType => "entity_type",
+            EntityActivity => "entity_activity",
+        }
 
         Ok(())
     }

@@ -1,0 +1,127 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO contract_entities (\n            contract_id, role, entity_id, nif, description, portal_id,\n            source, location, entity_type, activity, sme,\n            publication_date, price, contract_types, procedure_type\n        )\n        SELECT\n            e.contract_id, e.role, e.entity_id, e.nif, e.description, e.portal_id,\n            e.source, e.location, e.entity_type, e.activity, e.sme,\n            c.publication_date, c.initial_contractual_price, c.contract_types, c.procedure_type\n        FROM UNNEST(\n            $1::bigint[], $2::contract_role[], $3::text[], $4::text[], $5::text[], $6::bigint[],\n            $7::contract_source[], $8::text[], $9::entity_type[], $10::entity_activity[], $11::bool[]\n        ) AS e (\n            contract_id, role, entity_id, nif, description, portal_id,\n            source, location, entity_type, activity, sme\n        )\n        JOIN contracts c ON c.id = e.contract_id\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8Array",
+        {
+          "Custom": {
+            "name": "contract_role[]",
+            "kind": {
+              "Array": {
+                "Custom": {
+                  "name": "contract_role",
+                  "kind": {
+                    "Enum": [
+                      "contracting",
+                      "contracted"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "Int8Array",
+        {
+          "Custom": {
+            "name": "contract_source[]",
+            "kind": {
+              "Array": {
+                "Custom": {
+                  "name": "contract_source",
+                  "kind": {
+                    "Enum": [
+                      "base_portal",
+                      "base_api"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "TextArray",
+        {
+          "Custom": {
+            "name": "entity_type[]",
+            "kind": {
+              "Array": {
+                "Custom": {
+                  "name": "entity_type",
+                  "kind": {
+                    "Enum": [
+                      "body-pl",
+                      "body-pl-cga",
+                      "body-pl-la",
+                      "body-pl-ra",
+                      "cga",
+                      "def-cont",
+                      "eu-ins-bod-ag",
+                      "int-org",
+                      "la",
+                      "org-sub",
+                      "org-sub-cga",
+                      "org-sub-la",
+                      "org-sub-ra",
+                      "pub-undert",
+                      "pub-undert-cga",
+                      "pub-undert-la",
+                      "pub-undert-ra",
+                      "ra",
+                      "spec-rights-entity"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "Custom": {
+            "name": "entity_activity[]",
+            "kind": {
+              "Array": {
+                "Custom": {
+                  "name": "entity_activity",
+                  "kind": {
+                    "Enum": [
+                      "airport",
+                      "defence",
+                      "econ-aff",
+                      "education",
+                      "electricity",
+                      "env-pro",
+                      "gas-heat",
+                      "gas-oil",
+                      "gen-pub",
+                      "hc-am",
+                      "health",
+                      "port",
+                      "post",
+                      "pub-os",
+                      "rail",
+                      "rcr",
+                      "soc-pro",
+                      "solid-fuel",
+                      "urttb",
+                      "water"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "BoolArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f0ee078d8e15aa167bac84f0373f21fa2b77a4d3f12a67197659cb08dd2b225d"
+}

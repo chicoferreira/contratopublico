@@ -6,6 +6,7 @@ use common::{
     ProcedureType,
     cpv::CpvCode,
     db::ContractRole,
+    eforms::{EntityActivity, EntityType},
     location::{Country, ExecutionPlace, Municipality, Region},
 };
 use itertools::Itertools;
@@ -530,8 +531,8 @@ fn api_contract_entities(
                 portal_id: None,
                 source: ContractSource::BaseApi,
                 location: api_entity_location(&entity.nuts_description, &entity.country_code)?,
-                entity_type: entity.entity_type.as_ref().and_then(Text::non_empty),
-                activity: entity.activity.as_ref().and_then(Text::non_empty),
+                entity_type: parse_entity_type(&entity.entity_type)?,
+                activity: parse_entity_activity(&entity.activity)?,
                 sme: Some(entity.sme.as_deref() == Some("Sim")),
             })
         })
@@ -662,6 +663,24 @@ fn parse_api_country(code: &Option<Text>) -> anyhow::Result<Option<Country>> {
     let country =
         Country::from_iso3(&code).with_context(|| format!("Unknown country code: {code}"))?;
     Ok(Some(country))
+}
+
+fn parse_entity_type(value: &Option<Text>) -> anyhow::Result<Option<EntityType>> {
+    let Some(value) = value.as_ref().and_then(Text::non_empty) else {
+        return Ok(None);
+    };
+    let entity_type = EntityType::from_label(value.trim())
+        .with_context(|| format!("Unknown entity type: {value}"))?;
+    Ok(Some(entity_type))
+}
+
+fn parse_entity_activity(value: &Option<Text>) -> anyhow::Result<Option<EntityActivity>> {
+    let Some(value) = value.as_ref().and_then(Text::non_empty) else {
+        return Ok(None);
+    };
+    let activity = EntityActivity::from_label(value.trim())
+        .with_context(|| format!("Unknown entity activity: {value}"))?;
+    Ok(Some(activity))
 }
 
 fn clean_nif(nif: &str) -> Option<String> {
@@ -836,6 +855,28 @@ mod tests {
             parse_execution_places(values).unwrap(),
             [ExecutionPlace::Country(Country::Portugal)]
         );
+    }
+
+    #[test]
+    fn parses_entity_types_and_activities() {
+        let text = |value: &str| Some(serde_json::from_value::<Text>(value.into()).unwrap());
+
+        for &entity_type in EntityType::ALL {
+            let parsed = parse_entity_type(&text(entity_type.label())).unwrap();
+            assert_eq!(parsed, Some(entity_type));
+        }
+        for &activity in EntityActivity::ALL {
+            let parsed = parse_entity_activity(&text(activity.label())).unwrap();
+            assert_eq!(parsed, Some(activity));
+        }
+
+        let parsed = parse_entity_activity(&text("Proteção Social")).unwrap();
+        assert_eq!(parsed, Some(EntityActivity::SocPro));
+
+        assert_eq!(parse_entity_type(&None).unwrap(), None);
+        assert_eq!(parse_entity_type(&text(" ")).unwrap(), None);
+        assert!(parse_entity_type(&text("Desconhecido")).is_err());
+        assert!(parse_entity_activity(&text("Desconhecido")).is_err());
     }
 
     #[test]
