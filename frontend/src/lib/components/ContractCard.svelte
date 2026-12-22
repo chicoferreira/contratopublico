@@ -12,6 +12,7 @@
   import ContractPlaceBadge from "./ContractPlaceBadge.svelte";
   import EntityName from "./EntityName.svelte";
   import NifPopover from "./NifPopover.svelte";
+  import { itemRanges } from "$lib/highlight";
   import { getBaseGovContractUrl } from "$lib";
   import { formatDate } from "$lib/utils";
 
@@ -27,17 +28,16 @@
 
 {#snippet entities(role: EntityRole)}
   {#each contract[role] as entity, index (index)}
+    {@const ranges = itemRanges(contract.matchingRanges, index)}
     <div>
       <EntityName
         id={entity.id}
         name={entity.description}
-        nameRanges={contract.matchingRanges[`${role}.description`]}
-        {index} />
+        nameRanges={ranges[`${role}.description`]} />
       <NifPopover nif={entity.nif} class="text-muted-foreground text-sm">
         ({#if entity.nif}<Highlighted
             content={entity.nif}
-            ranges={contract.matchingRanges[`${role}.nif`]}
-            {index} />{:else}Sem NIF{/if})
+            ranges={ranges[`${role}.nif`]} />{:else}Sem NIF{/if})
       </NifPopover>
     </div>
   {:else}
@@ -64,21 +64,23 @@
         {#each contract.contractTypes as type, index (type)}
           <ContractTypeBadge
             {type}
-            {index}
             mixed={contract.contractTypes.length > 1}
-            ranges={contract.matchingRanges["contractTypeLabels"]} />
+            ranges={itemRanges(contract.matchingRanges, index)["contractTypeLabels"]} />
         {/each}
 
         {#each contract.executionPlaces as place, index (index)}
           <ContractPlaceBadge
             {place}
-            {index}
             total={contract.executionPlaces.length}
-            ranges={contract.matchingRanges} />
+            ranges={itemRanges(contract.matchingRanges, index)} />
         {/each}
 
-        {#each contract.cpvs as cpv, index (cpv.code)}
-          <ContractCpvBadge {cpv} {index} ranges={contract.matchingRanges} />
+        {#each contract.cpvs as cpv, index (index)}
+          <ContractCpvBadge
+            {cpv}
+            main={cpv.main}
+            value={contract.cpvs.length > 1 ? cpv.value : null}
+            ranges={itemRanges(contract.matchingRanges, index)} />
         {/each}
       </div>
     </div>

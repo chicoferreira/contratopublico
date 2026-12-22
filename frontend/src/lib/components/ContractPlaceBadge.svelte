@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { DetailedExecutionPlace, MatchingRange } from "$lib/types/api";
+  import type { DetailedExecutionPlace } from "$lib/types/api";
+  import type { FieldRanges } from "$lib/highlight";
   import { isDistrictId } from "$lib/locations";
   import { MapPin } from "@lucide/svelte";
   import Highlighted from "./Highlighted.svelte";
@@ -8,24 +9,19 @@
 
   let {
     place,
-    index,
     total,
     ranges,
   }: {
     place: DetailedExecutionPlace;
-    index: number;
     total: number;
-    ranges: Record<string, MatchingRange[]>;
+    ranges: FieldRanges;
   } = $props();
 
   const isDistrict = $derived(place.region !== null && isDistrictId(place.region.id));
 </script>
 
 {#snippet label(level: keyof DetailedExecutionPlace)}
-  <Highlighted
-    content={place[level]?.label}
-    ranges={ranges[`executionPlaces.${level}.label`]}
-    {index} />
+  <Highlighted content={place[level]?.label} ranges={ranges[`executionPlaces.${level}.label`]} />
 {/snippet}
 
 <InfoBadge title="Local de Execução" variant="secondary">

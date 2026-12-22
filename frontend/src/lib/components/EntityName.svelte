@@ -9,14 +9,12 @@
     id,
     name,
     nameRanges,
-    index,
     title,
     class: className,
   }: {
     id: string | null;
     name: string;
     nameRanges?: MatchingRange[];
-    index?: number;
     title?: string;
     class?: string;
   } = $props();
@@ -24,7 +22,7 @@
 
 {#if id}
   <a href="/entity/{id}" {title} class={cn("font-medium wrap-anywhere hover:underline", className)}>
-    <Highlighted content={name} ranges={nameRanges} {index} />
+    <Highlighted content={name} ranges={nameRanges} />
   </a>
 {:else}
   <Popover.Root>
@@ -32,7 +30,7 @@
       <!-- make this button inlined in other texts -->
       {#snippet child({ props })}
         <span role="button" tabindex="0" {...props}>
-          <Highlighted content={name} ranges={nameRanges} {index} />
+          <Highlighted content={name} ranges={nameRanges} />
         </span>
       {/snippet}
     </Popover.Trigger>
