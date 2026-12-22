@@ -12,7 +12,7 @@
   let { entity }: { entity: SearchedEntity } = $props();
 </script>
 
-<Card class="grid items-center gap-x-8 gap-y-4 lg:grid-cols-[1fr_28rem] xl:grid-cols-[1fr_44rem]">
+<Card class="grid items-center gap-x-8 gap-y-4 lg:grid-cols-[1fr_28rem] xl:grid-cols-[1fr_48rem]">
   <div class="min-w-0 space-y-1">
     <header class="space-y-1">
       <h3>
