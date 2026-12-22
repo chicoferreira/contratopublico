@@ -1,14 +1,19 @@
 <script lang="ts">
   import ProsePage from "$lib/components/ProsePage.svelte";
   import Muted from "./Muted.svelte";
+  import NewBadge from "$lib/components/NewBadge.svelte";
   import Link from "$lib/components/Link.svelte";
   import GithubBadge from "./GithubBadge.svelte";
-  import { CHANGELOG } from "$lib/changelog";
+  import { CHANGELOG, type ChangelogEntry } from "$lib/changelog";
   import { formatDate } from "$lib/utils";
   import { onMount } from "svelte";
-  import { markChangelogVisited } from "$lib/changelogVisit.svelte";
+  import { visitChangelog } from "$lib/changelogVisit.svelte";
 
-  onMount(markChangelogVisited);
+  let unseen = $state.raw<ChangelogEntry[]>([]);
+
+  onMount(() => {
+    unseen = visitChangelog();
+  });
 
   const monthFormatter = new Intl.DateTimeFormat("pt-PT", {
     month: "long",
@@ -42,6 +47,7 @@
     <ul>
       {#each entries as entry, i (i)}
         <li>
+          {#if unseen.includes(entry)}<NewBadge />{" "}{/if}
           {@html entry.html}
           {#each entry.refs as ref, j (j)}<GithubBadge {...ref} />{" "}{/each}
           <Muted>({formatDate(entry.date)})</Muted>
