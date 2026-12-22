@@ -1,8 +1,10 @@
 <script lang="ts" module>
+  import type { EntityActivity, EntityType, MatchingRange } from "$lib/types/api";
+
   export interface EntityAttributesData {
     location: string | null;
-    entityType: string | null;
-    activity: string | null;
+    entityType: EntityType | null;
+    activity: EntityActivity | null;
     sme: boolean | null;
   }
 
@@ -13,7 +15,7 @@
 
 <script lang="ts">
   import { Briefcase, Landmark, MapPin, Store, type LucideIcon } from "@lucide/svelte";
-  import type { MatchingRange } from "$lib/types/api";
+  import { ENTITY_ACTIVITIES, ENTITY_TYPES } from "$lib/entity-types";
   import Highlighted from "./Highlighted.svelte";
 
   const {
@@ -25,6 +27,9 @@
     compact?: boolean;
     matchingRanges?: Record<string, MatchingRange[]>;
   } = $props();
+
+  const entityType = $derived(entity.entityType && ENTITY_TYPES[entity.entityType]);
+  const activity = $derived(entity.activity && ENTITY_ACTIVITIES[entity.activity]);
 </script>
 
 {#snippet attribute(
@@ -42,6 +47,6 @@
 {/snippet}
 
 {@render attribute(MapPin, "Localização", entity.location, matchingRanges.location)}
-{@render attribute(Landmark, "Tipo de entidade", entity.entityType, matchingRanges.entityType)}
-{@render attribute(Briefcase, "Atividade", entity.activity, matchingRanges.activity)}
+{@render attribute(Landmark, "Tipo de entidade", entityType, matchingRanges.entityTypeLabel)}
+{@render attribute(Briefcase, "Atividade", activity, matchingRanges.activityLabel)}
 {@render attribute(Store, "Dimensão", entity.sme ? "Pequena ou média empresa" : null)}

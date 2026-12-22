@@ -4,10 +4,12 @@ use sqlx::Type;
 
 use cpv::CpvCode;
 use db::ContractRole;
+use eforms::{EntityActivity, EntityType};
 use location::{Country, ExecutionPlace, Municipality, Region};
 
 pub mod cpv;
 pub mod db;
+pub mod eforms;
 pub mod location;
 pub mod searchdb;
 
@@ -180,8 +182,8 @@ pub struct ContractEntity {
     pub portal_id: Option<u64>,
     pub source: ContractSource,
     pub location: Option<String>,
-    pub entity_type: Option<String>,
-    pub activity: Option<String>,
+    pub entity_type: Option<EntityType>,
+    pub activity: Option<EntityActivity>,
     pub sme: Option<bool>,
 }
 
@@ -246,8 +248,10 @@ pub struct SearchableEntity {
     pub other_names: Vec<String>,
     pub nif: Option<String>,
     pub location: Option<String>,
-    pub entity_type: Option<String>,
-    pub activity: Option<String>,
+    pub entity_type: Option<EntityType>,
+    pub entity_type_label: Option<String>,
+    pub activity: Option<EntityActivity>,
+    pub activity_label: Option<String>,
     pub sme: Option<bool>,
     pub contracting: Option<EntityStatistic>,
     pub contracted: Option<EntityStatistic>,

@@ -5,6 +5,7 @@ use sqlx::{PgConnection, types::Json};
 use crate::{
     ContractEntity, ContractSource, ContractType, ProcedureType, SearchableEntity,
     db::{ContractDatabase, ContractRole, column},
+    eforms::{EntityActivity, EntityType},
 };
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -13,8 +14,8 @@ pub struct Entity {
     pub name: String,
     pub nif: Option<String>,
     pub location: Option<String>,
-    pub entity_type: Option<String>,
-    pub activity: Option<String>,
+    pub entity_type: Option<EntityType>,
+    pub activity: Option<EntityActivity>,
     pub sme: Option<bool>,
     pub found_names: Vec<EntityFoundName>,
     pub found_portal_ids: Vec<EntityFoundPortalId>,
@@ -73,8 +74,8 @@ pub struct EntityCounterpartyStatistic {
     pub nif: Option<String>,
     pub name: String,
     pub location: Option<String>,
-    pub entity_type: Option<String>,
-    pub activity: Option<String>,
+    pub entity_type: Option<EntityType>,
+    pub activity: Option<EntityActivity>,
     pub sme: Option<bool>,
     pub count: i64,
     pub amount: i64,
@@ -116,7 +117,18 @@ impl ContractDatabase {
             .fetch_all(&self.pool)
             .await?;
 
-        Ok(entities.into_iter().map(|entity| entity.0).collect())
+        // TODO: Return a struct without the labels and add them when converting it to `SearchableEntity`,
+        // like `Contract` and `SearchableContract`.
+        //
+        // `crate::Entity` could also become `ContractParty`, so it isn't confused with `db::entity::Entity`.
+        Ok(entities
+            .into_iter()
+            .map(|Json(entity)| SearchableEntity {
+                entity_type_label: entity.entity_type.map(|t| t.label().to_string()),
+                activity_label: entity.activity.map(|a| a.label().to_string()),
+                ..entity
+            })
+            .collect())
     }
 
     pub async fn get_entity(&self, id: &str) -> sqlx::Result<Option<Entity>> {
@@ -164,7 +176,7 @@ pub(crate) async fn insert_contract_entities_batch(
             c.publication_date, c.initial_contractual_price, c.contract_types, c.procedure_type
         FROM UNNEST(
             $1::bigint[], $2::contract_role[], $3::text[], $4::text[], $5::text[], $6::bigint[],
-            $7::contract_source[], $8::text[], $9::text[], $10::text[], $11::bool[]
+            $7::contract_source[], $8::text[], $9::entity_type[], $10::entity_activity[], $11::bool[]
         ) AS e (
             contract_id, role, entity_id, nif, description, portal_id,
             source, location, entity_type, activity, sme
@@ -179,8 +191,8 @@ pub(crate) async fn insert_contract_entities_batch(
         &column(entities, |e| e.portal_id.map(|id| id as i64)) as &[Option<i64>],
         &column(entities, |e| e.source) as &[ContractSource],
         &column(entities, |e| e.location.as_deref()) as &[Option<&str>],
-        &column(entities, |e| e.entity_type.as_deref()) as &[Option<&str>],
-        &column(entities, |e| e.activity.as_deref()) as &[Option<&str>],
+        &column(entities, |e| e.entity_type) as &[Option<EntityType>],
+        &column(entities, |e| e.activity) as &[Option<EntityActivity>],
         &column(entities, |e| e.sme) as &[Option<bool>],
     )
     .execute(&mut *tx)
@@ -197,6 +209,7 @@ mod tests {
         Contract, ContractEntity, ContractSource, ContractType, Currency, Entity, EntityStatistic,
         ProcedureType,
         db::{ContractDatabase, ContractRole},
+        eforms::{EntityActivity, EntityType},
     };
 
     #[derive(Clone)]
@@ -381,6 +394,8 @@ mod tests {
         let db = ContractDatabase::new(pg_pool);
         let mut latest = contracted("A").name("Alpha");
         latest.location = Some("Lisboa, Portugal".into());
+        latest.entity_type = Some(EntityType::La);
+        latest.activity = Some(EntityActivity::Health);
         insert(
             &db,
             [
@@ -402,6 +417,10 @@ mod tests {
         assert_eq!(a.name, "Zulu");
         assert_eq!(a.other_names, ["Alpha", "Beta"]);
         assert_eq!(a.location.as_deref(), Some("Lisboa, Portugal"));
+        assert_eq!(a.entity_type, Some(EntityType::La));
+        assert_eq!(a.entity_type_label.as_deref(), Some("Autoridade local"));
+        assert_eq!(a.activity, Some(EntityActivity::Health));
+        assert_eq!(a.activity_label.as_deref(), Some("Saúde"));
         assert_eq!(
             a.contracting,
             Some(EntityStatistic {
