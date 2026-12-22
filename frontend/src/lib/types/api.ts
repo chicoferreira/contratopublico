@@ -5,7 +5,7 @@ export interface Contract {
   procedureType: ProcedureType | null;
   contracting: Entity[];
   contracted: Entity[];
-  cpvs: Cpv[];
+  cpvs: ContractCpv[];
   publicationDate: string;
   signingDate: string | null;
   initialContractualPrice: number;
@@ -142,6 +142,11 @@ export interface Cpv {
   designation: string;
 }
 
+export interface ContractCpv extends Cpv {
+  value: number | null;
+  main: boolean;
+}
+
 export interface Document {
   id: number;
   description: string;
@@ -174,7 +179,7 @@ export interface SearchableContract {
   initialContractualPrice: number;
   contracting: Entity[];
   contracted: Entity[];
-  cpvs: Cpv[];
+  cpvs: ContractCpv[];
   contractTypes: ContractType[];
   contractTypeLabels: string[];
   executionPlaces: DetailedExecutionPlace[];

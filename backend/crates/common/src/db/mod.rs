@@ -145,8 +145,8 @@ mod tests {
     use sqlx::{PgPool, types::Json};
 
     use crate::{
-        Contract, ContractEntity, ContractSource, ContractType, CpvCode, Currency, Document,
-        Entity, ProcedureType,
+        Contract, ContractCpv, ContractEntity, ContractSource, ContractType, CpvCode, Currency,
+        Document, Entity, ProcedureType,
         db::{ContractDatabase, ContractRole},
         eforms::{EntityActivity, EntityType},
         location::{Country, ExecutionPlace, Municipality},
@@ -194,7 +194,18 @@ mod tests {
                 nif: None,
                 description: "Test Contracted Entity".to_string(),
             }],
-            cpvs: vec![CpvCode::parse("72000000-5").unwrap()],
+            cpvs: vec![
+                ContractCpv {
+                    code: CpvCode::parse("72000000-5").unwrap(),
+                    value: Some(Currency(60000)),
+                    main: true,
+                },
+                ContractCpv {
+                    code: CpvCode::parse("48000000-8").unwrap(),
+                    value: None,
+                    main: false,
+                },
+            ],
             regime: Some("Public".to_string()),
             contract_status: Some("Active".to_string()),
             non_written_contract_justification_types: vec!["Emergency".to_string()],

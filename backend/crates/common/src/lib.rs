@@ -24,7 +24,7 @@ pub struct Contract {
     pub description: Option<String>,
     pub contracting: Vec<Entity>,
     pub contracted: Vec<Entity>,
-    pub cpvs: Vec<CpvCode>,
+    pub cpvs: Vec<ContractCpv>,
     pub regime: Option<String>,
     pub contract_status: Option<String>,
     pub non_written_contract_justification_types: Vec<String>,
@@ -145,17 +145,32 @@ impl ProcedureType {
     }
 }
 
+/// A CPV entry of a contract. The same code can appear in several entries, each with its own value.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
-pub struct Cpv {
-    pub code: String,
-    pub designation: String,
+pub struct ContractCpv {
+    pub code: CpvCode,
+    /// `None` when the source doesn't give one.
+    pub value: Option<Currency>,
+    /// Whether it's the main CPV. Contracts normally have one, but some have none or several.
+    pub main: bool,
 }
 
-impl From<CpvCode> for Cpv {
-    fn from(code: CpvCode) -> Self {
-        Cpv {
-            code: code.inner().to_string(),
-            designation: code.designation().to_string(),
+/// A CPV entry of a contract, with its designation.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+pub struct DetailedCpv {
+    pub code: String,
+    pub designation: String,
+    pub value: Option<Currency>,
+    pub main: bool,
+}
+
+impl From<ContractCpv> for DetailedCpv {
+    fn from(cpv: ContractCpv) -> Self {
+        DetailedCpv {
+            code: cpv.code.inner().to_string(),
+            designation: cpv.code.designation().to_string(),
+            value: cpv.value,
+            main: cpv.main,
         }
     }
 }
@@ -280,7 +295,7 @@ pub struct SearchableContract {
     pub initial_contractual_price: Currency,
     pub contracting: Vec<Entity>,
     pub contracted: Vec<Entity>,
-    pub cpvs: Vec<Cpv>,
+    pub cpvs: Vec<DetailedCpv>,
     pub contract_types: Vec<ContractType>,
     // The labels are stored as strings so they are still searchable
     pub contract_type_labels: Vec<String>,
@@ -310,7 +325,7 @@ impl From<Contract> for SearchableContract {
             initial_contractual_price: contract.initial_contractual_price,
             contracting: contract.contracting,
             contracted: contract.contracted,
-            cpvs: contract.cpvs.into_iter().map(Cpv::from).collect(),
+            cpvs: contract.cpvs.into_iter().map(DetailedCpv::from).collect(),
             contract_type_labels: contract
                 .contract_types
                 .iter()
