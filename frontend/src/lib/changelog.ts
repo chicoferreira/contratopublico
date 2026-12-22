@@ -9,6 +9,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-22",
+    announcement: "Os contratos mostram agora o valor de cada CPV.",
+    html: "Os contratos mostram agora o valor de cada CPV.",
+    refs: [{ issue: 87 }, { pr: 115 }],
+  },
+  {
     date: "2026-12-21",
     html: "A página de cada entidade mostra agora a sua posição no ranking por valor total (apenas para o top 1000).",
     refs: [{ issue: 108 }, { pr: 113 }],
