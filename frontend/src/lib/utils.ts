@@ -67,6 +67,10 @@ export function formatContracts(count: number) {
   return `${formatNumber(count)} ${count === 1 ? "contrato" : "contratos"}`;
 }
 
+export function formatEntities(count: number) {
+  return `${formatNumber(count)} ${count === 1 ? "entidade" : "entidades"}`;
+}
+
 export function formatPercentage(ratio: number) {
   return percentageFormatter.format(ratio);
 }
