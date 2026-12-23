@@ -86,7 +86,7 @@ From `backend/`:
 
 ```
 cargo fmt
-cargo clippy --workspace
+cargo clippy --workspace --all-targets -- -D warnings
 cargo test
 ```
 
