@@ -101,21 +101,22 @@ fn cached_json(json: &'static str) -> impl IntoResponse {
 
 #[derive(Debug, Deserialize, Validate)]
 #[garde(allow_unvalidated)]
-pub struct SearchQuery {
+pub struct ContractSearchQuery {
     #[garde(length(chars, max = 512))]
     pub query: String,
     #[garde(dive)]
     pub filters: Option<Filters>,
     pub sort: Option<SortBy<ContractSortField>>,
+    #[garde(range(min = 1))]
     pub page: Option<usize>,
 }
 
 #[axum::debug_handler]
 pub async fn search(
     State(state): State<AppState>,
-    ValidJson(query): ValidJson<SearchQuery>,
+    ValidJson(query): ValidJson<ContractSearchQuery>,
 ) -> Result<Json<SearchResponse<SearchableContract>>, AppError> {
-    let SearchQuery {
+    let ContractSearchQuery {
         query,
         filters,
         sort,
