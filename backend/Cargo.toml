@@ -35,5 +35,6 @@ futures = { version = "0.3.34" }
 tokio-util = { version = "0.7.20", features = ["io-util"] }
 croner = { version = "5.0.1", default-features = false, features = ["std", "jiff"] }
 encoding_rs = "0.8.44"
+html-escape = "0.2.15"
 regex = "1.13.2"
 phf = { version = "0.14.0", features = ["macros", "serde"] }
