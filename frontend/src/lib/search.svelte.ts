@@ -6,6 +6,7 @@ const NAVIGATION_DELAY_MS = 250;
 /**
  * Keeps a search request in sync with the URL: edits navigate to the new search after a short
  * delay, and navigations the user makes (like going back) replace the edited request.
+ * Only page changes add a history entry, so going back returns to the previous page.
  */
 export function createSearch<T extends { query: string; page: number }>(
   getLoadedRequest: () => T,
@@ -42,7 +43,7 @@ export function createSearch<T extends { query: string; page: number }>(
     urlSearch = target;
     try {
       await goto(target ? `?${target}` : window.location.pathname, {
-        replaceState: true,
+        replaceState: request.page === getLoadedRequest().page,
         keepFocus: true,
         noScroll: true,
       });
