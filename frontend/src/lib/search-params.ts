@@ -1,3 +1,4 @@
+import { parseDate } from "@internationalized/date";
 import {
   Sort,
   type Filters,
@@ -99,14 +100,14 @@ function parseContractFilters(params: URLSearchParams): Filters {
     parser: (value: string) => Filters[K] | undefined,
   ) => parseList(key, ([value]) => parser(value));
 
-  parse("minId", parseInteger);
-  parse("maxId", parseInteger);
+  parse("minId", parseId);
+  parse("maxId", parseId);
   parseList("contracted", (values) => values.slice(0, MAX_ENTITY_FILTERS));
   parseList("contracting", (values) => values.slice(0, MAX_ENTITY_FILTERS));
-  parse("startPublicationDate", String);
-  parse("endPublicationDate", String);
-  parse("startSigningDate", String);
-  parse("endSigningDate", String);
+  parse("startPublicationDate", parseDateString);
+  parse("endPublicationDate", parseDateString);
+  parse("startSigningDate", parseDateString);
+  parse("endSigningDate", parseDateString);
   parse("minPrice", parseInteger);
   parse("maxPrice", parseInteger);
   parseList("contractTypes", (values) => parseKnownValues(values, CONTRACT_TYPES));
@@ -140,6 +141,19 @@ function parsePage(value: string | null) {
 function parseInteger(value: string) {
   const number = Number(value);
   return Number.isSafeInteger(number) ? number : undefined;
+}
+
+function parseId(value: string) {
+  const id = parseInteger(value);
+  return id !== undefined && id >= 0 ? id : undefined;
+}
+
+function parseDateString(value: string) {
+  try {
+    return parseDate(value).toString();
+  } catch {
+    return undefined;
+  }
 }
 
 function splitCodes(values: string[]) {
