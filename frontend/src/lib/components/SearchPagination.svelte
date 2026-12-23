@@ -46,7 +46,9 @@
               isActive={currentPage === page.value}
               size="default"
               class="hover:bg-muted-foreground/20 dark:hover:bg-muted-foreground/30 h-11 min-w-11 px-1.5">
-              {page.value}
+              {#snippet child({ props })}
+                <button {...props} aria-label="Página {page.value}">{page.value}</button>
+              {/snippet}
             </Pagination.Link>
           </Pagination.Item>
         {/if}

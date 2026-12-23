@@ -27,9 +27,9 @@
 <div class="flex flex-1 flex-col space-y-4">
   <div class="space-y-2.5">
     <div class="space-y-0.5">
-      <div class="text-2xl font-semibold">
+      <h1 class="text-2xl font-semibold">
         Procura por entidades que celebram contratos públicos em Portugal
-      </div>
+      </h1>
       <Insights statistics={data.statisticsResponse} />
     </div>
     <Search

@@ -37,10 +37,10 @@
         class="text-muted-foreground h-4 w-4 transition-transform {isOpen ? 'rotate-180' : ''}" />
     </div>
   </Collapsible.Trigger>
-  <Collapsible.Content forceMount class="px-6 pb-1">
+  <Collapsible.Content forceMount>
     {#snippet child({ props, open })}
       {#if open}
-        <div transition:slide={{ duration: 200 }}>
+        <div {...props} transition:slide={{ duration: 200 }}>
           <div transition:blur={{ duration: 200 }}>
             <div class="px-6 pt-4">
               {@render children()}

@@ -44,6 +44,7 @@
 <button
   type="button"
   class={buttonVariants({ variant: "outline", class: "max-w-full" })}
+  aria-expanded={filtersOpen}
   onclick={() => (filtersOpen = !filtersOpen)}>
   <Funnel />
   <span class="flex min-w-0 items-center">

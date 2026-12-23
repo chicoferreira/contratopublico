@@ -17,7 +17,7 @@
     <div class="container mx-auto flex flex-wrap items-center gap-x-8 px-4">
       <a href="/" class="flex items-center gap-2 py-4 transition-opacity hover:opacity-80 sm:py-5">
         <NotebookText class="size-6" />
-        <h1 class="text-2xl font-semibold">Contrato Público</h1>
+        <span class="text-2xl font-semibold">Contrato Público</span>
       </a>
 
       <HeaderNav />
