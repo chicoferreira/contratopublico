@@ -4,10 +4,18 @@
   import Separator from "$lib/components/ui/separator/separator.svelte";
 
   interface Props {
+    status: number;
     message: string;
   }
 
-  let { message }: Props = $props();
+  let { status, message }: Props = $props();
+
+  const description = $derived.by(() => {
+    if (status === 0 || status === 503) return "Não foi possível contactar o servidor.";
+    if (status >= 500) return "Ocorreu um erro no servidor.";
+    if (status === 400) return "O pedido não é válido.";
+    return message;
+  });
 
   const title = $derived(encodeURIComponent(`Error: ${message}`));
   const issueUrl = $derived(
@@ -22,7 +30,7 @@
     <div class="flex-1">
       <h3 class="text-sm font-semibold">Algo correu mal :(</h3>
       <p class="mt-1 text-sm">
-        {message}
+        {description}
       </p>
     </div>
   </div>
