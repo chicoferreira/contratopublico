@@ -33,7 +33,7 @@
     if (shown === key) shown = undefined;
   }
 
-  const total = $derived(segments.reduce((sum, segment) => sum + segment.value, 0));
+  const total = $derived(segments.reduce((sum, segment) => sum + Math.abs(segment.value), 0));
 </script>
 
 <Tooltip.Provider delayDuration={0}>
@@ -50,10 +50,10 @@
             // The bar is too thin to tap, so touch screens get a taller tap area.
             "after:absolute after:inset-x-0 pointer-coarse:after:-inset-y-3",
             active !== undefined && active !== segment.key && "opacity-50",
-            segment.value > 0 && "min-w-1",
+            segment.value !== 0 && "min-w-1",
             segment.color,
           ]}
-          style="flex-grow: {segment.value / (total || 1)}" />
+          style="flex-grow: {Math.abs(segment.value) / (total || 1)}" />
         <Tooltip.Portal>
           <Tooltip.Content
             class="z-50 pb-2"
