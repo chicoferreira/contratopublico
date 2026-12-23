@@ -3,7 +3,10 @@ mod joiner;
 use std::{collections::HashSet, time::Duration};
 
 use anyhow::Context;
-use common::{db::ContractDatabase, searchdb::SearchDatabase};
+use common::{
+    db::ContractDatabase,
+    searchdb::{SearchDatabase, Task},
+};
 use log::{error, info};
 
 use crate::{
@@ -13,6 +16,7 @@ use crate::{
 
 const RETRY_INTERVAL: Duration = Duration::from_mins(1);
 const BATCH_SIZE: i64 = 5000;
+const SEARCH_UPDATE_TIMEOUT: Duration = Duration::from_hours(1);
 
 pub async fn run_join_task(
     raw_contract_db: RawContractDatabase,
@@ -29,10 +33,16 @@ pub async fn run_join_task(
     };
 
     loop {
-        if let Err(e) = join_pending(&raw_contract_db, &contract_db, &search_db).await {
-            error!("Failed to join contracts:\n{e:?}");
-            tokio::time::sleep(RETRY_INTERVAL).await;
-            continue;
+        match join_pending(&raw_contract_db, &contract_db, &search_db).await {
+            Ok(search_updates) => {
+                // In the background, as Meilisearch can take long to apply them
+                tokio::spawn(log_failed_updates(search_db.clone(), search_updates));
+            }
+            Err(e) => {
+                error!("Failed to join contracts:\n{e:?}");
+                tokio::time::sleep(RETRY_INTERVAL).await;
+                continue;
+            }
         }
 
         if let Err(e) = listener.try_recv().await {
@@ -48,11 +58,22 @@ pub async fn run_join_task(
     }
 }
 
+async fn log_failed_updates(search_db: SearchDatabase, updates: Vec<Task>) {
+    for update in updates {
+        let id = update.task_uid;
+        let wait = search_db.wait_for_success(update, SEARCH_UPDATE_TIMEOUT);
+        if let Err(e) = wait.await {
+            error!("Meilisearch task {id} did not succeed: {e}");
+        }
+    }
+}
+
 async fn join_pending(
     raw_contract_db: &RawContractDatabase,
     contract_db: &ContractDatabase,
     search_db: &SearchDatabase,
-) -> anyhow::Result<()> {
+) -> anyhow::Result<Vec<Task>> {
+    let mut search_updates = vec![];
     let mut last_id = i64::MAX;
     let mut joined = 0;
     let mut deleted = 0;
@@ -60,9 +81,10 @@ async fn join_pending(
 
     loop {
         // Drain the entity queue first so indexing resumes after a restart even if no new contracts arrive.
-        index_pending_entities(contract_db, search_db)
+        let entity_updates = index_pending_entities(contract_db, search_db)
             .await
             .context("Failed to index queued entities")?;
+        search_updates.extend(entity_updates);
 
         // Newest first, so recent contracts don't wait behind a large backlog
         let queued = raw_contract_db
@@ -109,10 +131,11 @@ async fn join_pending(
 
             joined += contracts.len();
 
-            search_db
+            let update = search_db
                 .save_contracts(contracts)
                 .await
                 .context("Failed to save contracts to search")?;
+            search_updates.push(update);
         }
 
         deleted += deleted_ids.len();
@@ -123,10 +146,11 @@ async fn join_pending(
                 .await
                 .context("Failed to delete contracts")?;
 
-            search_db
+            let update = search_db
                 .delete_contracts(&deleted_ids)
                 .await
                 .context("Failed to delete contracts from search")?;
+            search_updates.push(update);
         }
 
         raw_contract_db
@@ -139,22 +163,24 @@ async fn join_pending(
         info!("Joined {joined} contracts, deleted {deleted}, {failed} failed");
     }
 
-    Ok(())
+    Ok(search_updates)
 }
 
 async fn index_pending_entities(
     contract_db: &ContractDatabase,
     search_db: &SearchDatabase,
-) -> anyhow::Result<()> {
+) -> anyhow::Result<Vec<Task>> {
+    let mut search_updates = vec![];
+
     loop {
         let ids = contract_db.list_queued_entities(BATCH_SIZE).await?;
         if ids.is_empty() {
-            return Ok(());
+            return Ok(search_updates);
         }
 
         let entities = contract_db.get_searchable_entities(&ids).await?;
         if !entities.is_empty() {
-            search_db.save_entities(&entities).await?;
+            search_updates.push(search_db.save_entities(&entities).await?);
         }
 
         // If some ids were not found in the database is because every contract they appeared in was deleted in a new rejoin.
@@ -168,7 +194,7 @@ async fn index_pending_entities(
                 .filter(|id| !present.contains(id))
                 .collect();
 
-            search_db.delete_entities(&deleted).await?;
+            search_updates.push(search_db.delete_entities(&deleted).await?);
         }
 
         // Only the joiner changes contract_entities, so no race condition exists.
