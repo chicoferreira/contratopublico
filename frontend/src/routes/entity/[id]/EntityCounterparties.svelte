@@ -9,7 +9,7 @@
     EntityRoleStatistics,
     EntityStatistic,
   } from "$lib/types/api";
-  import { formatNumber, formatPercentage } from "$lib/utils";
+  import { formatEntities, formatPercentage } from "$lib/utils";
   import { formatMetric } from "./statistics";
   import { Building, BuildingComplex, ChevronDown } from "@lucide/svelte";
   import { blur, slide } from "svelte/transition";
@@ -100,7 +100,8 @@
                 <div class="text-muted-foreground flex items-center gap-3 pt-2.5 sm:pl-7">
                   <div class="grid min-w-0 flex-1">
                     <span class="truncate font-medium">
-                      Outras {formatNumber(restCount)} entidades
+                      {restCount === 1 ? "Outra" : "Outras"}
+                      {formatEntities(restCount)}
                     </span>
                     <span class="text-xs">Não listadas individualmente</span>
                   </div>
@@ -120,7 +121,7 @@
         aria-expanded={open}
         onclick={() => (open = !open)}
         class="text-muted-foreground hover:text-foreground mx-auto flex w-fit cursor-pointer items-center gap-0.5 text-xs font-medium transition-colors">
-        {open ? "Mostrar menos" : `Mais ${rows.length - visible} entidades`}
+        {open ? "Mostrar menos" : `Mais ${formatEntities(rows.length - visible)}`}
         <ChevronDown class={["size-3.5 transition-transform", open && "rotate-180"]} />
       </button>
     {/if}

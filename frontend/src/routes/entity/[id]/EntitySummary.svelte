@@ -47,7 +47,9 @@
     icon={BuildingComplex}
     title={counterpartyTitle}
     value={formatNumber(counterpartyTotal.entities)}
-    detail={average ? `Média de ${formatDecimal(average)} contratos por entidade` : undefined} />
+    detail={average
+      ? `Média de ${formatDecimal(average)} ${formatDecimal(average) === "1" ? "contrato" : "contratos"} por entidade`
+      : undefined} />
   {#if amountRank}
     <StatCard
       icon={Trophy}
