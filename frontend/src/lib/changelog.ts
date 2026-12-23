@@ -9,6 +9,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-23",
+    announcement: "Os filtros de entidades têm agora sugestões automáticas.",
+    html: "Os filtros de entidades sugerem agora entidades pelo nome ou NIF, e é possível selecionar mais do que uma.",
+    refs: [{ issue: 103 }, { pr: 116 }],
+  },
+  {
     date: "2026-12-22",
     announcement: "Os contratos mostram agora o valor de cada CPV.",
     html: "Os contratos mostram agora o valor de cada CPV.",
