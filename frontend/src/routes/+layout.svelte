@@ -28,7 +28,7 @@
     </div>
   </header>
 
-  <main class="container mx-auto flex-1 px-4 py-5">
+  <main class="container mx-auto flex flex-1 flex-col px-4 py-5">
     {@render children()}
   </main>
 

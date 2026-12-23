@@ -5,17 +5,22 @@
   import type { Snippet } from "svelte";
   import { fade } from "svelte/transition";
   import ErrorDisplay from "./ErrorDisplay.svelte";
+  import NoSearchResults from "./NoSearchResults.svelte";
   import SlowDown from "./SlowDown.svelte";
   import SearchPagination from "./SearchPagination.svelte";
 
   let {
     result,
     page = $bindable(),
+    emptyTitle,
+    clearFilters,
     children,
     class: className,
   }: {
     result: ApiResult<SearchResponse<T>>;
     page: number;
+    emptyTitle: string;
+    clearFilters?: () => void;
     children: Snippet<[T]>;
     class?: string;
   } = $props();
@@ -52,6 +57,8 @@
       <div in:fade={{ duration: 150 }}>
         {@render children(hit)}
       </div>
+    {:else}
+      <NoSearchResults title={emptyTitle} {clearFilters} />
     {/each}
     {#if totalPages > 1}
       <SearchPagination
