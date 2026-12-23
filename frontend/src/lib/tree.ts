@@ -49,7 +49,25 @@ export function searchByName(tree: Tree, query: string) {
     .sort((a, b) => rank(a) - rank(b) || a.depth - b.depth);
 }
 
-export function treeView(tree: Tree, matches: TreeNode[] | undefined, toggled: Set<string>) {
+export type SelectionState = "selected" | "covered" | "partial" | "unselected";
+
+export type TreeRow = {
+  id: string;
+  node: TreeNode;
+  /** `undefined` if there's nothing to expand. */
+  expanded: boolean | undefined;
+  children: TreeRow[];
+  matched: boolean;
+  state: SelectionState;
+};
+
+/** The visible nodes of the tree. */
+export function treeRows(
+  tree: Tree,
+  matches: TreeNode[] | undefined,
+  toggled: Set<string>,
+  selected: string[],
+) {
   const matched = new Set(matches);
   const onPathToMatch = new Set(matches?.flatMap((match) => treePath(match)));
 
@@ -58,22 +76,23 @@ export function treeView(tree: Tree, matches: TreeNode[] | undefined, toggled: S
     return onPath.length > 0 ? onPath : node.children;
   };
   const isOpen = (node: TreeNode) => {
-    if (node.children.length === 0) return false;
     const openBySearch = node.children.some((child) => onPathToMatch.has(child));
     return toggled.has(node.id) ? !openBySearch : openBySearch;
   };
 
-  const rows: TreeNode[] = [];
-  const addRows = (nodes: TreeNode[]) => {
-    for (const node of nodes) {
-      rows.push(node);
-      if (isOpen(node)) addRows(childrenOf(node));
-    }
+  const toRow = (node: TreeNode): TreeRow => {
+    const expanded = node.children.length > 0 ? isOpen(node) : undefined;
+    return {
+      id: node.id,
+      node,
+      expanded,
+      children: expanded ? childrenOf(node).map(toRow) : [],
+      matched: matched.has(node),
+      state: selectionState(tree, node.id, selected),
+    };
   };
 
-  const roots = matches ? tree.roots.filter((root) => onPathToMatch.has(root)) : tree.roots;
-  addRows(roots);
-  return { rows, roots, matched, childrenOf, isOpen };
+  return tree.roots.filter((root) => !matches || onPathToMatch.has(root)).map(toRow);
 }
 
 // These take ids, as the selection comes from the URL and can be there before the tree loads
@@ -87,7 +106,7 @@ function covers(tree: Tree | undefined, ancestorId: string, id: string) {
   return false;
 }
 
-export function selectionState(tree: Tree | undefined, id: string, selected: string[]) {
+function selectionState(tree: Tree | undefined, id: string, selected: string[]): SelectionState {
   if (selected.some((other) => other !== id && covers(tree, other, id))) return "covered";
   if (selected.includes(id)) return "selected";
   if (selected.some((other) => covers(tree, id, other))) return "partial";
