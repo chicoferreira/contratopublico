@@ -8,6 +8,7 @@ use common::{
     searchdb::{SearchDatabase, Task},
 };
 use log::{error, info};
+use sqlx::postgres::PgListener;
 
 use crate::{
     join::joiner::{Sources, join_contract},
@@ -22,16 +23,9 @@ pub async fn run_join_task(
     raw_contract_db: RawContractDatabase,
     contract_db: ContractDatabase,
     search_db: SearchDatabase,
+    mut listener: PgListener,
     join_interval: Duration,
 ) {
-    let mut listener = match raw_contract_db.get_join_queue_listener().await {
-        Ok(listener) => listener,
-        Err(e) => {
-            error!("Failed to listen to the join queue:\n{e:?}");
-            return;
-        }
-    };
-
     loop {
         match join_pending(&raw_contract_db, &contract_db, &search_db).await {
             Ok(search_updates) => {

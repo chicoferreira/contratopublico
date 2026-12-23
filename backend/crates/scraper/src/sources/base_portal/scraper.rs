@@ -11,6 +11,7 @@ use crate::{
 use anyhow::Context;
 use common::ContractSource;
 use log::{error, info};
+use sqlx::postgres::PgListener;
 use std::{collections::VecDeque, time::Duration};
 use tokio::time::Instant;
 
@@ -26,16 +27,9 @@ pub async fn run_scrape_task(
     client: ThrottledClient,
     store: Store,
     raw_contract_db: RawContractDatabase,
+    mut listener: PgListener,
     interval: Duration,
 ) {
-    let mut listener = match raw_contract_db.listen_portal_refetches().await {
-        Ok(listener) => listener,
-        Err(e) => {
-            error!("Failed to listen to the portal refetch queue:\n{e:?}");
-            return;
-        }
-    };
-
     let mut failed_refetches = Vec::new();
     let mut scan: Option<PageScan> = None;
     let mut scan_start = Instant::now();
