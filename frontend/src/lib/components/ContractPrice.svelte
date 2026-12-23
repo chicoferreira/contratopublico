@@ -10,7 +10,7 @@
 
 <Popover>
   <PopoverTrigger
-    class="w-fit text-lg font-semibold text-green-600 transition hover:text-green-700 lg:shrink-0">
+    class="w-fit text-lg font-semibold text-green-700 transition hover:text-green-800 lg:shrink-0 dark:text-green-600 dark:hover:text-green-700">
     {formatMoney(initialContractualPrice)}
   </PopoverTrigger>
   <PopoverContent>

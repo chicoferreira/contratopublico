@@ -5,4 +5,4 @@
   let { class: className }: { class?: string } = $props();
 </script>
 
-<Badge class={cn("bg-link text-white", className)}>Novo</Badge>
+<Badge class={cn("bg-blue-600 text-white", className)}>Novo</Badge>

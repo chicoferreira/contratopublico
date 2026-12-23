@@ -34,7 +34,7 @@
       content={cpv.designation}
       ranges={ranges["cpvs.designation"]} />
     {#if value !== null}
-      <span class="text-green-600 tabular-nums">{formatMoney(value)}</span>
+      <span class="text-green-700 tabular-nums dark:text-green-600">{formatMoney(value)}</span>
     {/if}
   {/snippet}
   <p>
