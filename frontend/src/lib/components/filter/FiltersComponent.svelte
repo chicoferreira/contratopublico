@@ -76,10 +76,18 @@
     }
   });
 
+  function parsePrice(value: string) {
+    const normalized = value
+      .replace(/\s/g, "")
+      // A dot followed by exactly 3 digits separates thousands, as in "10.000", unlike in "10.50"
+      .replace(/\.(?=\d{3}(\D|$))/g, "")
+      .replace(",", ".");
+    return parseFloat(normalized);
+  }
+
   function handlePriceBlur(e: Event, target: "minPrice" | "maxPrice") {
     const input = e.currentTarget as HTMLInputElement;
-    const raw = input.value.replace(/\s/g, "").replace(",", ".");
-    const num = parseFloat(raw);
+    const num = parsePrice(input.value);
     if (!isNaN(num)) {
       const cents = Math.round(num * 100);
       (filters as any)[target] = cents;
@@ -92,7 +100,11 @@
 
   function handlePriceFocus(e: Event) {
     const input = e.currentTarget as HTMLInputElement;
-    input.value = input.value.replace(/\s/g, "").replace(".", "");
+    input.value = input.value.replace(/\s/g, "");
+  }
+
+  function handlePriceKeydown(e: KeyboardEvent) {
+    if (e.key === "Enter") (e.currentTarget as HTMLInputElement).blur();
   }
 
   function clearAllFilters() {
@@ -225,9 +237,11 @@
           labelContent="Valor Contratual Mínimo"
           IconComponent={Euro}
           type="text"
+          inputmode="decimal"
           placeholder="10,00"
           descriptionContent="Valor inicial mínimo do contrato"
           onfocus={handlePriceFocus}
+          onkeydown={handlePriceKeydown}
           onblur={(e: Event) => handlePriceBlur(e, "minPrice")} />
         <FilterInput
           bind:value={displayMaxPrice}
@@ -235,9 +249,11 @@
           labelContent="Valor Contratual Máximo"
           IconComponent={Euro}
           type="text"
+          inputmode="decimal"
           placeholder="100,00"
           descriptionContent="Valor inicial máximo do contrato"
           onfocus={handlePriceFocus}
+          onkeydown={handlePriceKeydown}
           onblur={(e: Event) => handlePriceBlur(e, "maxPrice")} />
       </div>
     </FilterSection>
