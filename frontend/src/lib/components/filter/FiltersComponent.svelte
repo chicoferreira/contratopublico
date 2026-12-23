@@ -59,12 +59,12 @@
     const MAX_CONTRACT_ID = 100000000;
     const MAX_PRICE_CENTS = 1000000000000000;
 
-    if (filters.minId && filters.minId > MAX_CONTRACT_ID) {
-      filters.minId = MAX_CONTRACT_ID;
+    if (filters.minId) {
+      filters.minId = Math.min(Math.max(filters.minId, 0), MAX_CONTRACT_ID);
     }
 
-    if (filters.maxId && filters.maxId > MAX_CONTRACT_ID) {
-      filters.maxId = MAX_CONTRACT_ID;
+    if (filters.maxId) {
+      filters.maxId = Math.min(Math.max(filters.maxId, 0), MAX_CONTRACT_ID);
     }
 
     if (filters.minPrice && filters.minPrice > MAX_PRICE_CENTS) {
