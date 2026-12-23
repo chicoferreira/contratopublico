@@ -5,7 +5,7 @@ import { getContract } from "$lib";
 export const load: PageLoad = async ({ params, fetch }) => {
   const contractId = Number(params.id);
 
-  if (Number.isNaN(contractId)) {
+  if (!Number.isSafeInteger(contractId) || contractId < 0) {
     error(404, "Contrato não encontrado");
   }
 
