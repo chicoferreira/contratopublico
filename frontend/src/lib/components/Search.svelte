@@ -12,7 +12,9 @@
 
   let inputElement = $state<HTMLInputElement | null>(null);
 
-  function handleKeyPress(_event: KeyboardEvent) {
+  function handleKeyPress(event: KeyboardEvent) {
+    if (event.key === " ") return;
+
     const activeElement = document.activeElement;
     const hasFocusedElement =
       activeElement &&
