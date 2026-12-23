@@ -10,7 +10,7 @@ WITH role_daily AS (
     FROM unnest(enum_range(NULL::contract_role)) AS r(role)
 ),
 listed_contracts AS (
-    SELECT l.role, l.list, l.price, l.publication_date, json_build_object(
+    SELECT l.role, l.list, l.contract_id, l.price, l.publication_date, json_build_object(
         'id', c.id,
         'objectBriefDescription', c.object_brief_description,
         'initialContractualPrice', c.initial_contractual_price,
@@ -29,7 +29,7 @@ listed_contracts AS (
             SELECT 'biggest' AS list, contract_id, role, price, publication_date
             FROM contract_entities
             WHERE entity_id = $1 AND role = r.role
-            ORDER BY price DESC
+            ORDER BY price DESC, contract_id DESC
             LIMIT 5
         )
         UNION ALL
@@ -37,7 +37,7 @@ listed_contracts AS (
             SELECT 'recent' AS list, contract_id, role, price, publication_date
             FROM contract_entities
             WHERE entity_id = $1 AND role = r.role
-            ORDER BY publication_date DESC
+            ORDER BY publication_date DESC, contract_id DESC
             LIMIT 5
         )
     ) l
@@ -101,12 +101,12 @@ roles AS (
             WHERE entity_id = $1 AND role = r.role
         ),
         'biggestContracts', (
-            SELECT COALESCE(json_agg(contract ORDER BY price DESC), '[]')
+            SELECT COALESCE(json_agg(contract ORDER BY price DESC, contract_id DESC), '[]')
             FROM listed_contracts
             WHERE role = r.role AND list = 'biggest'
         ),
         'recentContracts', (
-            SELECT COALESCE(json_agg(contract ORDER BY publication_date DESC), '[]')
+            SELECT COALESCE(json_agg(contract ORDER BY publication_date DESC, contract_id DESC), '[]')
             FROM listed_contracts
             WHERE role = r.role AND list = 'recent'
         ),
