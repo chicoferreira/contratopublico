@@ -24,11 +24,11 @@ pub struct Filters {
     #[serde(default)]
     pub end_signing_date: Option<Date>,
     #[serde(default)]
-    #[garde(length(chars, max = 256))]
-    pub contracted: Option<String>,
+    #[garde(length(max = 20), inner(length(chars, max = 256)))]
+    pub contracted: Vec<String>,
     #[serde(default)]
-    #[garde(length(chars, max = 256))]
-    pub contracting: Option<String>,
+    #[garde(length(max = 20), inner(length(chars, max = 256)))]
+    pub contracting: Vec<String>,
     #[serde(default)]
     pub min_price: Option<i64>,
     #[serde(default)]
@@ -69,10 +69,6 @@ impl Filters {
         ]
     }
 
-    fn escape_string_value(value: &str) -> String {
-        value.replace('\'', "\\'")
-    }
-
     fn in_filter<T: Serialize>(field: &str, values: &[T]) -> String {
         let values = values.iter().map(|v| json!(v)).join(", ");
         format!("{field} IN [{values}]")
@@ -99,15 +95,15 @@ impl Filters {
         if let Some(end_date) = self.end_signing_date {
             filters.push(format!("signingDate <= '{end_date}'"));
         }
-        for (field, entity) in [
+        for (field, entities) in [
             ("contracted", &self.contracted),
             ("contracting", &self.contracting),
         ] {
-            if let Some(entity) = entity {
-                let escaped = Self::escape_string_value(entity);
-                filters.push(format!(
-                    "{field}.description = '{escaped}' OR {field}.nif = '{escaped}' OR {field}.id = '{escaped}'"
-                ));
+            if !entities.is_empty() {
+                let filter = ["description", "nif", "id"]
+                    .map(|attribute| Self::in_filter(&format!("{field}.{attribute}"), entities))
+                    .join(" OR ");
+                filters.push(filter);
             }
         }
         if let Some(price) = self.min_price {

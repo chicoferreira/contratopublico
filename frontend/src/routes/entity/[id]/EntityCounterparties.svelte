@@ -70,7 +70,7 @@
         <span class="text-muted-foreground">· {share(row[metric])}</span>
       </span>
       <SearchLink
-        href={buildContractSearchUrl({ [role]: entityId, [otherRole]: row.id })}
+        href={buildContractSearchUrl({ [role]: [entityId], [otherRole]: [row.id] })}
         class="text-muted-foreground text-xs">
         Ver contratos
       </SearchLink>

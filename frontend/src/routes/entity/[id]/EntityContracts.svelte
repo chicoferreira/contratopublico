@@ -28,7 +28,7 @@
   let sort = $state<"price" | "publicationDate">("price");
   const contracts = $derived(sort === "price" ? biggestContracts : recentContracts);
   const searchUrl = $derived(
-    buildContractSearchUrl({ [role]: entityId }, { field: sort, direction: "descending" }),
+    buildContractSearchUrl({ [role]: [entityId] }, { field: sort, direction: "descending" }),
   );
 </script>
 

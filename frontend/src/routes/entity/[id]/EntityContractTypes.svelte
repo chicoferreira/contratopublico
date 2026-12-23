@@ -25,7 +25,7 @@
         ...row,
         label,
         color: `bg-current ${color}`,
-        href: buildContractSearchUrl({ [role]: entityId, contractTypes: [row.type] }),
+        href: buildContractSearchUrl({ [role]: [entityId], contractTypes: [row.type] }),
       };
     }),
   );
