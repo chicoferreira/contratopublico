@@ -26,6 +26,7 @@
         <Button
           variant="ghost"
           size="icon"
+          aria-label="Limpar {labelContent}"
           onclick={onClear}
           class="text-muted-foreground hover:text-foreground h-6 w-6 p-0">
           <X class="!h-4 !w-4" />

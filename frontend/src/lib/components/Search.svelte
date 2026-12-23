@@ -43,6 +43,7 @@
     class="h-12 pl-9 text-lg md:hidden md:text-lg"
     type="text"
     placeholder={mobilePlaceholder}
+    aria-label={mobilePlaceholder}
     maxlength={MAX_QUERY_LENGTH}
     bind:value={searchTerm}
     bind:ref={inputElement} />
@@ -51,6 +52,7 @@
     class="hidden h-12 pl-9 text-lg md:block md:text-lg"
     type="text"
     {placeholder}
+    aria-label={placeholder}
     maxlength={MAX_QUERY_LENGTH}
     bind:value={searchTerm}
     bind:ref={inputElement} />

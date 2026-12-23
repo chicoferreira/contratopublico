@@ -48,7 +48,7 @@
       <Empty.Media variant="icon" class="size-10">
         <notFound.icon class="size-5" />
       </Empty.Media>
-      <Empty.Title class="text-lg">{notFound.title}</Empty.Title>
+      <Empty.Title class="text-lg" role="heading" aria-level={1}>{notFound.title}</Empty.Title>
       <Empty.Description>
         {#if notFound.subject}
           Não existe {notFound.subject} com o identificador
