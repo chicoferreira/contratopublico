@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page as appPage } from "$app/state";
   import * as Pagination from "$lib/components/ui/pagination/index.js";
 
   let {
@@ -20,6 +21,19 @@
   function setPage(newPage: number) {
     onPageChange?.(newPage);
     page = newPage;
+  }
+
+  function pageUrl(newPage: number) {
+    const params = new URLSearchParams(appPage.url.search);
+    params.set("page", String(newPage));
+    return `?${params}`;
+  }
+
+  function onclick(event: MouseEvent, newPage: number) {
+    // Let the browser open the page in a new tab or window
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    setPage(newPage);
   }
 </script>
 
@@ -47,7 +61,14 @@
               size="default"
               class="hover:bg-muted-foreground/20 dark:hover:bg-muted-foreground/30 h-11 min-w-11 px-1.5">
               {#snippet child({ props })}
-                <button {...props} aria-label="Página {page.value}">{page.value}</button>
+                <a
+                  {...props}
+                  type={undefined}
+                  href={pageUrl(page.value)}
+                  aria-label="Página {page.value}"
+                  onclick={(event) => onclick(event, page.value)}>
+                  {page.value}
+                </a>
               {/snippet}
             </Pagination.Link>
           </Pagination.Item>
