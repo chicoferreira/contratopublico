@@ -94,13 +94,19 @@ async fn main() -> anyhow::Result<()> {
 
     let raw_contract_db = RawContractDatabase::new(pool.clone());
     if !args.no_scraper {
-        run_scraper(raw_contract_db.clone(), args.scraper_config)?;
+        run_scraper(raw_contract_db.clone(), args.scraper_config).await?;
     }
+
+    let join_listener = raw_contract_db
+        .get_join_queue_listener()
+        .await
+        .context("Failed to listen to the join queue")?;
 
     tokio::spawn(scraper::join::run_join_task(
         raw_contract_db,
         contract_db,
         search_db,
+        join_listener,
         args.join_interval,
     ));
 
@@ -138,16 +144,13 @@ async fn main() -> anyhow::Result<()> {
     backend_task.context("Failed to serve backend")
 }
 
-fn run_scraper(raw_contract_db: RawContractDatabase, config: ScraperConfig) -> anyhow::Result<()> {
+async fn run_scraper(db: RawContractDatabase, config: ScraperConfig) -> anyhow::Result<()> {
     let scraper_store =
         Store::new(config.saved_pages_path).context("Failed to create scraper store")?;
 
     if let Some(token) = config.base_api_token {
         let client = BaseApiClient::new(token);
-        tokio::spawn(base_api::scraper::run_sync_task(
-            client,
-            raw_contract_db.clone(),
-        ));
+        tokio::spawn(base_api::scraper::run_sync_task(client, db.clone()));
     } else {
         warn!("BASE_API_TOKEN is not set, skipping the BASE API");
     }
@@ -158,10 +161,17 @@ fn run_scraper(raw_contract_db: RawContractDatabase, config: ScraperConfig) -> a
         Quota::with_period(config.base_gov_request_interval).unwrap(),
         config.base_gov_max_requests_per_ip,
     );
+
+    let refetch_listener = db
+        .listen_portal_refetches()
+        .await
+        .context("Failed to listen to the portal refetch queue")?;
+
     tokio::spawn(base_portal::scraper::run_scrape_task(
         client,
         scraper_store,
-        raw_contract_db,
+        db,
+        refetch_listener,
         config.scraper_interval,
     ));
 
