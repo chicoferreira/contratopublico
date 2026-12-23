@@ -156,7 +156,7 @@
       detail="Data de publicação no Portal BASE" />
 
     <StatCard
-      title="Data de assinatura"
+      title="Data do contrato"
       icon={Signature}
       value={formatDate(contract.signingDate)}
       detail="Data de formalização do contrato" />
