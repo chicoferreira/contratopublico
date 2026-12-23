@@ -60,7 +60,7 @@
 
     try {
       const date = new Date(contract.signingDate);
-      date.setDate(date.getDate() + contract.executionDeadlineDays);
+      date.setUTCDate(date.getUTCDate() + contract.executionDeadlineDays);
       return dateToString(date);
     } catch (error) {
       console.error("Invalid execution date:", error);
