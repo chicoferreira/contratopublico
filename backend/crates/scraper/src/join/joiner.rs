@@ -11,6 +11,7 @@ use common::{
 };
 use itertools::{Itertools, izip};
 use jiff::civil::Date;
+use reqwest::Url;
 
 use crate::sources::{
     base_api::{BaseApiContract, BaseApiCpv, BaseApiInvitee},
@@ -112,8 +113,12 @@ pub fn join_contract(sources: Sources) -> anyhow::Result<JoinedContract> {
         ),
         documents: sources.get_portal().map(|c| portal_documents(&c.documents)),
         contracting_procedure_url: sources.api_first_option(
-            |c| c.contracting_procedure_url.non_empty(),
-            |c| c.contracting_procedure_url.as_deref().map(String::from),
+            |c| parse_procedure_url(&c.contracting_procedure_url),
+            |c| {
+                c.contracting_procedure_url
+                    .as_deref()
+                    .and_then(parse_procedure_url)
+            },
         ),
         announcement_id: sources.try_api_first_option(
             |c| parse_optional_api_id(&c.announcement_id),
@@ -319,6 +324,11 @@ impl<'a> Sources<'a> {
             }
         }
     }
+}
+
+fn parse_procedure_url(url: &str) -> Option<String> {
+    let url = Url::parse(url).ok()?;
+    matches!(url.scheme(), "http" | "https" | "mailto").then(|| url.to_string())
 }
 
 fn parse_api_date(date: &str) -> anyhow::Result<Date> {
@@ -965,6 +975,27 @@ mod tests {
         assert_eq!(parse_entity_type(&text(" ")).unwrap(), None);
         assert!(parse_entity_type(&text("Desconhecido")).is_err());
         assert!(parse_entity_activity(&text("Desconhecido")).is_err());
+    }
+
+    #[test]
+    fn parses_procedure_urls() {
+        for (url, expected) in [
+            (
+                " https://www.cm-silves.pt/a?b=1 ",
+                Some("https://www.cm-silves.pt/a?b=1"),
+            ),
+            ("https:/www.iefp.pt", Some("https://www.iefp.pt/")),
+            ("http://10.13.46.115/a", Some("http://10.13.46.115/a")),
+            (
+                "mailto:geral@cm-grandola.pt",
+                Some("mailto:geral@cm-grandola.pt"),
+            ),
+            ("", None),
+            ("file:///C:/SCAN/contrato.PDF", None),
+            ("javascript:alert(1)", None),
+        ] {
+            assert_eq!(parse_procedure_url(url).as_deref(), expected, "{url}");
+        }
     }
 
     #[test]
