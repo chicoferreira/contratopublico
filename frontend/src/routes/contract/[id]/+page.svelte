@@ -47,7 +47,9 @@
     if (!url || typeof url !== "string") return undefined;
 
     try {
-      return new URL(url).hostname;
+      const { hostname, pathname } = new URL(url);
+      // Email links have no hostname, and their address is in the pathname
+      return hostname || pathname;
     } catch (error) {
       console.error("Invalid contracting procedure URL:", error);
       return undefined;
