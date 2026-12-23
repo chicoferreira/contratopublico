@@ -95,7 +95,7 @@
 
   <Button variant="outline" size="sm" href={searchUrl} class="mx-auto flex w-fit">
     <Search />
-    {count === 1 ? "Ver contrato" : `Ver todos os ${formatNumber(count)} contratos`} na pesquisa
+    {count === 1 ? "Ver contrato" : `Ver todos os ${formatNumber(count)} contratos`}
     <ArrowRight />
   </Button>
 </EntityGridCard>
