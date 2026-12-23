@@ -24,7 +24,6 @@
   descriptionContent="Mostra contratos com pelo menos um dos locais selecionados ou dos seus subníveis, sem incluir locais mais abrangentes nem considerar a sede das entidades"
   IconComponent={MapPin}
   placeholder="País, distrito ou concelho (ex: Espanha, Oeiras)..."
-  treeLabel="Locais de execução"
   countLabel="locais"
   loadingText="A carregar locais..."
   errorText="Não foi possível carregar os locais."

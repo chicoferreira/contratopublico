@@ -17,7 +17,6 @@
   descriptionContent="Mostra contratos com pelo menos um dos códigos selecionados ou das suas subcategorias"
   IconComponent={Tag}
   placeholder="Designação ou código (ex: obras, 45000000)..."
-  treeLabel="CPVs"
   nodeLabel={(node) => `${node.id} ${node.name}`}
   countLabel="códigos"
   loadingText="A carregar CPVs..."
