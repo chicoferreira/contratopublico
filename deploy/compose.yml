@@ -3,7 +3,7 @@ name: contratopublico
 services:
   meilisearch:
     restart: unless-stopped
-    image: getmeili/meilisearch:v1.54.2
+    image: getmeili/meilisearch:v1.59.0
     # ports:
     # - "7700:7700"
     environment:
@@ -17,7 +17,7 @@ services:
 
   postgres:
     restart: unless-stopped
-    image: postgres
+    image: postgres:18.7
     environment:
       - POSTGRES_DB=contratopublico
       - POSTGRES_USER=contratopublico
@@ -87,7 +87,7 @@ services:
       BACKEND_URL: http://backend:3000
 
   rpxy:
-    image: jqtype/rpxy:latest
+    image: jqtype/rpxy:0.14.1
     restart: unless-stopped
     # ports:
     #   - "80:80"
