@@ -22,7 +22,13 @@
   import ContractProcedureTypeBadge from "$lib/components/ContractProcedureTypeBadge.svelte";
   import ContractTypeBadge from "$lib/components/ContractTypeBadge.svelte";
   import GridCardTitleList from "./GridCardTitleList.svelte";
-  import { dateToString, formatDate, formatMoney, formatPercentage } from "$lib/utils";
+  import {
+    dateToString,
+    formatDate,
+    formatMoney,
+    formatNumber,
+    formatPercentage,
+  } from "$lib/utils";
   import { getBaseGovAnnouncementUrl, getBaseGovContractUrl, getBaseGovDocumentUrl } from "$lib";
   import PortalBaseLink from "$lib/components/PortalBaseLink.svelte";
   import InfoBadge from "$lib/components/InfoBadge.svelte";
@@ -53,18 +59,18 @@
     }
   });
 
+  const MAX_DEADLINE_DAYS = 100 * 365;
+
   const executionDeadlineDateString = $derived.by(() => {
     if (!contract) return undefined;
     if (!contract.executionDeadlineDays) return undefined;
     if (!contract.signingDate) return undefined;
+    // Some deadlines are typing mistakes, like the NIF of the contracted entity
+    if (contract.executionDeadlineDays > MAX_DEADLINE_DAYS) return undefined;
 
-    try {
-      const date = new Date(contract.signingDate);
-      date.setUTCDate(date.getUTCDate() + contract.executionDeadlineDays);
-      return dateToString(date);
-    } catch (error) {
-      console.error("Invalid execution date:", error);
-    }
+    const date = new Date(contract.signingDate);
+    date.setUTCDate(date.getUTCDate() + contract.executionDeadlineDays);
+    return dateToString(date);
   });
 
   const metaTitle = $derived.by(() => {
@@ -342,7 +348,8 @@
           <p class="text-muted-foreground">
             Prazo de execução:
             <span class="text-foreground font-medium">
-              {contract.executionDeadlineDays} dias
+              {formatNumber(contract.executionDeadlineDays)}
+              {contract.executionDeadlineDays === 1 ? "dia" : "dias"}
               {#if executionDeadlineDateString}
                 <span class="text-muted-foreground">({executionDeadlineDateString})</span>
               {/if}
