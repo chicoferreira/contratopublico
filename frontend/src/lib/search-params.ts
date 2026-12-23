@@ -76,8 +76,8 @@ export function buildContractSearchUrl(filters: Filters, sort = DEFAULT_CONTRACT
 function toSearchParams(values: Record<string, ParamValue>, defaults: Record<string, ParamValue>) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(values)) {
-    const text = value === undefined ? "" : String(value);
-    if (text && value !== defaults[key]) params.set(key, text);
+    if (value === undefined || value === "" || value === defaults[key]) continue;
+    for (const item of [value].flat()) params.append(key, String(item));
   }
   return params;
 }
@@ -85,14 +85,19 @@ function toSearchParams(values: Record<string, ParamValue>, defaults: Record<str
 function parseContractFilters(params: URLSearchParams): Filters {
   const filters: Filters = {};
 
+  const parseList = <K extends keyof Filters>(
+    key: K,
+    parser: (values: string[]) => Filters[K] | undefined,
+  ) => {
+    const values = [...new Set(params.getAll(key))].filter(Boolean);
+    const parsed = values.length ? parser(values) : undefined;
+    if (parsed !== undefined) filters[key] = parsed;
+  };
+
   const parse = <K extends keyof Filters>(
     key: K,
     parser: (value: string) => Filters[K] | undefined,
-  ) => {
-    const value = params.get(key);
-    const parsed = value ? parser(value) : undefined;
-    if (parsed !== undefined) filters[key] = parsed;
-  };
+  ) => parseList(key, ([value]) => parser(value));
 
   parse("minId", parseInteger);
   parse("maxId", parseInteger);
@@ -104,10 +109,10 @@ function parseContractFilters(params: URLSearchParams): Filters {
   parse("endSigningDate", String);
   parse("minPrice", parseInteger);
   parse("maxPrice", parseInteger);
-  parse("contractTypes", (value) => parseKnownValues(value, CONTRACT_TYPES));
-  parse("procedureTypes", (value) => parseKnownValues(value, PROCEDURE_TYPES));
-  parse("cpvs", (value) => value.split(",").slice(0, MAX_CPV_FILTERS));
-  parse("locations", (value) => value.split(",").slice(0, MAX_LOCATION_FILTERS));
+  parseList("contractTypes", (values) => parseKnownValues(values, CONTRACT_TYPES));
+  parseList("procedureTypes", (values) => parseKnownValues(values, PROCEDURE_TYPES));
+  parseList("cpvs", (values) => splitCodes(values).slice(0, MAX_CPV_FILTERS));
+  parseList("locations", (values) => splitCodes(values).slice(0, MAX_LOCATION_FILTERS));
 
   return filters;
 }
@@ -137,8 +142,12 @@ function parseInteger(value: string) {
   return Number.isSafeInteger(number) ? number : undefined;
 }
 
-function parseKnownValues<T extends string>(value: string, options: Record<T, unknown>) {
-  const selected = value.split(",");
+function splitCodes(values: string[]) {
+  return [...new Set(values.flatMap((value) => value.split(",")))];
+}
+
+function parseKnownValues<T extends string>(values: string[], options: Record<T, unknown>) {
+  const selected = splitCodes(values);
   const known = (Object.keys(options) as T[]).filter((option) => selected.includes(option));
   return known.length ? known : undefined;
 }
