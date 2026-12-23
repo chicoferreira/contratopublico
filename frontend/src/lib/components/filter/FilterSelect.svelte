@@ -15,7 +15,7 @@
   export function resultsText(shown: number, total: number) {
     const count = `${formatNumber(total)} ${total === 1 ? "resultado" : "resultados"}`;
     if (total <= shown) return count;
-    return `A mostrar ${shown} de ${count}, escreva mais para filtrar`;
+    return `A mostrar ${shown} de ${count}, escreve mais para filtrar`;
   }
 </script>
 

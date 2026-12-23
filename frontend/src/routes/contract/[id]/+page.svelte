@@ -383,7 +383,7 @@
         {#if contract.documents}
           Sem documentos associados
         {:else}
-          Ainda não temos os documentos deste contrato. Consulte-os no
+          Ainda não temos os documentos deste contrato. Consulta-os no
           <Link url={getBaseGovContractUrl(contract.id)} showIcon={false}>Portal BASE</Link>.
         {/if}
       </GridCardTitleList>

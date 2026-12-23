@@ -16,4 +16,4 @@
   IconComponent={Calendar}
   onClear={() => (value = undefined)}
   type="date"
-  placeholder="Selecione uma data" />
+  placeholder="Seleciona uma data" />

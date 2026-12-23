@@ -161,7 +161,7 @@
       <span class="font-medium">Dica:</span>
       <span class="text-muted-foreground ml-1">
         Os filtros podem não ser necessários na maioria dos casos. Para resultados mais precisos,
-        escreva termos "entre aspas" na barra de pesquisa para obter correspondências exatas.
+        escreve termos "entre aspas" na barra de pesquisa para obter correspondências exatas.
       </span>
     </div>
   </div>

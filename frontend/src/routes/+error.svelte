@@ -56,7 +56,7 @@
             >{page.params.id}</code
           >. O link pode estar errado ou {notFound.reason}.
         {:else}
-          O endereço que procura não existe.
+          O endereço que procuras não existe.
         {/if}
       </Empty.Description>
     </Empty.Header>

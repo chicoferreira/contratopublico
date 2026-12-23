@@ -24,7 +24,7 @@
       {/if}
       <p>Este valor pode ser alterado durante a execução do contrato.</p>
       <p>
-        <Link url={baseGovUrl}>Consulte sempre o valor atual no BASE.</Link>
+        <Link url={baseGovUrl}>Consulta sempre o valor atual no BASE.</Link>
       </p>
     </InfoPopover>
   </PopoverContent>

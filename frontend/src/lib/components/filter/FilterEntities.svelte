@@ -54,7 +54,7 @@
     if (full) return `Máximo de ${MAX_ENTITY_FILTERS} entidades selecionadas`;
     if (!results || searching) return "A pesquisar entidades...";
     if (results.failed) return "Não foi possível pesquisar as entidades.";
-    if (!text) return "Escreva o nome ou NIF para pesquisar";
+    if (!text) return "Escreve o nome ou NIF para pesquisar";
     return resultsText(hits.length, results.total);
   });
 
