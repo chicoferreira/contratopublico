@@ -150,7 +150,7 @@
 
   const formatCompact = (value: number) => {
     if (metric === "count") return compactNumber.format(value);
-    return value < 100_000 ? formatMoneyRounded(value) : compactMoney.format(value / 100);
+    return Math.abs(value) < 100_000 ? formatMoneyRounded(value) : compactMoney.format(value / 100);
   };
 
   const labelHeight = 12;
