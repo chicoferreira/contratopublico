@@ -69,8 +69,8 @@
   {#if !procedureType.legalBasis}
     <Link
       url="https://www.base.gov.pt/Base4/pt/documentacao/caracteristicas-dos-procedimentos/"
-      title="Saiba mais sobre as características dos procedimentos">
-      Saiba mais sobre as características dos procedimentos
+      title="Sabe mais sobre as características dos procedimentos">
+      Sabe mais sobre as características dos procedimentos
     </Link>
   {/if}
 </InfoBadge>

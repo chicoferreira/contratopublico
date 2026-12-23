@@ -46,7 +46,7 @@
   {/if}
   {#if !contractType.article}
     <Link url={CCP_URL} title="Consultar o Código dos Contratos Públicos">
-      Saiba mais no Código dos Contratos Públicos
+      Sabe mais no Código dos Contratos Públicos
     </Link>
   {/if}
 </InfoBadge>

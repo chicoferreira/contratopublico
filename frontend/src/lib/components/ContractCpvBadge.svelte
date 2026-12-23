@@ -50,7 +50,7 @@
         >{/if}.
     </p>
   {/if}
-  <Link url="https://ted.europa.eu/pt/simap/cpv" title="Saiba mais sobre o CPV">
-    Saiba mais sobre CPVs
+  <Link url="https://ted.europa.eu/pt/simap/cpv" title="Sabe mais sobre o CPV">
+    Sabe mais sobre CPVs
   </Link>
 </InfoBadge>

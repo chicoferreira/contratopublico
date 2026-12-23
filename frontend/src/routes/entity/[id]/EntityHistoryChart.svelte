@@ -229,8 +229,8 @@
         <p
           class="text-muted-foreground col-start-1 row-start-1"
           transition:fade={{ duration: 100 }}>
-          <span class="pointer-coarse:hidden">Clique</span>
-          <span class="not-pointer-coarse:hidden">Toque duas vezes</span>
+          <span class="pointer-coarse:hidden">Clica</span>
+          <span class="not-pointer-coarse:hidden">Toca duas vezes</span>
           numa barra para ver os meses
         </p>
       {:else}

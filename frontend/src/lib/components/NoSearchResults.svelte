@@ -14,9 +14,9 @@
     <Empty.Title class="text-lg">{title}</Empty.Title>
     <Empty.Description>
       {#if clearFilters}
-        Experimente remover alguns filtros ou usar termos mais gerais.
+        Experimenta remover alguns filtros ou usar termos mais gerais.
       {:else}
-        Verifique se as palavras estão bem escritas ou experimente termos mais gerais.
+        Verifica se as palavras estão bem escritas ou experimenta termos mais gerais.
       {/if}
     </Empty.Description>
   </Empty.Header>
