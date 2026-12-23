@@ -30,7 +30,7 @@
 
 <HeadMeta {...meta} />
 
-<div class="space-y-4">
+<div class="flex flex-1 flex-col space-y-4">
   <div class="space-y-2.5">
     <div class="space-y-0.5">
       <div class="text-2xl font-semibold">
@@ -67,9 +67,11 @@
       totalLabel={{ one: "contrato encontrado", other: "contratos encontrados" }} />
   </div>
   <SearchResults
-    class="scroll-mt-2.5 space-y-4"
+    class="flex flex-1 scroll-mt-2.5 flex-col space-y-4"
     result={data.searchResult}
-    bind:page={search.request.page}>
+    bind:page={search.request.page}
+    emptyTitle="Nenhum contrato encontrado"
+    clearFilters={activeFiltersCount > 0 ? () => (search.request.filters = {}) : undefined}>
     {#snippet children(contract)}
       <ContractCard {contract} />
     {/snippet}
