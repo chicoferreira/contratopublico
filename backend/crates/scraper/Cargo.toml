@@ -23,4 +23,5 @@ futures = { workspace = true }
 tokio-util = { workspace = true }
 croner = { workspace = true }
 encoding_rs = { workspace = true }
+html-escape = { workspace = true }
 regex = { workspace = true }

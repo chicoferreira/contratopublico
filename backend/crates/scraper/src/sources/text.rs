@@ -8,9 +8,9 @@ use serde::{Deserialize, Deserializer, Serialize};
 static MOJIBAKE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"[\x{C2}-\x{DF}]?[\x{80}-\x{9F}]").unwrap());
 
-/// A newtype that fixes Windows-1252 encoding errors when deserialized.
+/// A newtype that fixes Windows-1252 encoding errors and decodes HTML codes when deserialized.
 ///
-/// It exists because both sources send some text with these errors, like `–` as `\u{96}`.
+/// It exists because both sources send some text with these errors, like `–` as `\u{96}` or `&#8211;`.
 /// Instead of using [String] in their fields, we use this struct instead.
 ///
 /// Example: "Lote 1 \u{96} Gás" becomes "Lote 1 – Gás"
@@ -45,6 +45,7 @@ impl PartialEq<str> for Text {
 }
 
 fn repair(text: String) -> String {
+    let text = html_escape::decode_html_entities(&text).replace(is_private_use, "");
     if !MOJIBAKE.is_match(&text) {
         return text;
     }
@@ -62,12 +63,20 @@ fn repair(text: String) -> String {
         .into_owned()
 }
 
+/// Unicode reserves some ranges for **private use** and will never assign characters to them, so fonts
+/// can use them for whatever symbol they want.
+///
+/// This function returns true for characters in those ranges, so they can be removed from text.
+fn is_private_use(c: char) -> bool {
+    matches!(c, '\u{E000}'..='\u{F8FF}' | '\u{F0000}'..)
+}
+
 #[cfg(test)]
 mod tests {
     use super::repair;
 
     #[test]
-    fn repairs_text_decoded_as_latin1() {
+    fn repairs_text() {
         let repaired = |text: &str| repair(text.to_string());
         assert_eq!(repaired("Lote 1 \u{96} Gás"), "Lote 1 – Gás");
         assert_eq!(repaired("\u{93}Guimarães\u{94}"), "“Guimarães”");
@@ -75,5 +84,9 @@ mod tests {
         assert_eq!(repaired("AUTOMAÃ\u{87}Ã\u{83}O"), "AUTOMAÇÃO");
         assert_eq!(repaired("a\u{8d}b"), "ab");
         assert_eq!(repaired("Ã sem erros\u{a0}Â n.º"), "Ã sem erros\u{a0}Â n.º");
+        assert_eq!(repaired("I&amp;D &#8211; H&#8322;"), "I&D – H₂");
+        assert_eq!(repaired("Lote 1 &#150; Gás"), "Lote 1 – Gás");
+        assert_eq!(repaired("&#61623; Pinturas"), " Pinturas");
+        assert_eq!(repaired("Vine&Wine; I&D;"), "Vine&Wine; I&D;");
     }
 }
