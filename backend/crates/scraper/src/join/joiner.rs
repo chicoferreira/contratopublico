@@ -42,7 +42,7 @@ pub fn join_contract(sources: Sources) -> anyhow::Result<JoinedContract> {
     let contracting = join_entities(&sources, ContractRole::Contracting)?;
     let contracted = join_entities(&sources, ContractRole::Contracted)?;
 
-    let contract = Contract {
+    let mut contract = Contract {
         id: sources.api_first(|c| c.id, |c| c.id),
         procedure_type: sources.try_api_first(
             |c| parse_procedure_type(&c.procedure_type),
@@ -187,6 +187,14 @@ pub fn join_contract(sources: Sources) -> anyhow::Result<JoinedContract> {
         ambient_criteria: sources
             .api_first(|c| &c.ambient_criteria == "Sim", |c| c.ambient_criteria),
     };
+
+    // BASE sends the contract date of simplified direct awards as the close date
+    use ProcedureType::{SimplifiedDirectAward, SimplifiedDirectAwardSpecialMeasures};
+    if let Some(SimplifiedDirectAward | SimplifiedDirectAwardSpecialMeasures) =
+        contract.procedure_type
+    {
+        contract.signing_date = contract.signing_date.or(contract.close_date.take());
+    }
 
     Ok(JoinedContract {
         contract,
