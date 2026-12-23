@@ -64,5 +64,5 @@
 {:else if page.status === 429}
   <SlowDown />
 {:else}
-  <ErrorDisplay message={page.error?.message ?? "Erro desconhecido"} />
+  <ErrorDisplay status={page.status} message={page.error?.message ?? "Erro desconhecido"} />
 {/if}

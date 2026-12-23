@@ -40,7 +40,7 @@
     {#if result.status === 429}
       <SlowDown />
     {:else}
-      <ErrorDisplay message={result.message} />
+      <ErrorDisplay status={result.status} message={result.message} />
     {/if}
   {:else}
     {@const { hits, total, hitsPerPage, totalPages } = result.data}
