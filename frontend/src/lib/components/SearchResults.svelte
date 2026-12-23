@@ -33,12 +33,6 @@
       results?.scrollIntoView({ behavior: "smooth" });
     }
   });
-
-  $effect(() => {
-    if (result.ok && result.data.totalPages > 0 && page > result.data.totalPages) {
-      page = result.data.totalPages;
-    }
-  });
 </script>
 
 <div class={className} bind:this={results}>
