@@ -118,7 +118,7 @@
 
   const searchUrl = (bar: Bar) =>
     buildContractSearchUrl({
-      [role]: entityId,
+      [role]: [entityId],
       startPublicationDate: bar.date.toString(),
       endPublicationDate: bar.lastDate.toString(),
     });

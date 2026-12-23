@@ -4,7 +4,7 @@ import {
   type SearchContractsRequest,
   type SearchEntitiesRequest,
 } from "$lib/types/api";
-import { MAX_CPV_FILTERS, MAX_LOCATION_FILTERS } from "$lib";
+import { MAX_CPV_FILTERS, MAX_ENTITY_FILTERS, MAX_LOCATION_FILTERS } from "$lib";
 import { validateEnumOrDefault } from "$lib/utils";
 import { CONTRACT_TYPES } from "$lib/contract-types";
 import { PROCEDURE_TYPES } from "$lib/procedure-types";
@@ -101,8 +101,8 @@ function parseContractFilters(params: URLSearchParams): Filters {
 
   parse("minId", parseInteger);
   parse("maxId", parseInteger);
-  parse("contracted", String);
-  parse("contracting", String);
+  parseList("contracted", (values) => values.slice(0, MAX_ENTITY_FILTERS));
+  parseList("contracting", (values) => values.slice(0, MAX_ENTITY_FILTERS));
   parse("startPublicationDate", String);
   parse("endPublicationDate", String);
   parse("startSigningDate", String);

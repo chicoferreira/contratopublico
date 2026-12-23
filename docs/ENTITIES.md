@@ -68,6 +68,8 @@ flowchart LR
 
 Entities can also be searched at `/entity`, by name, NIF or any other name they appear with. This uses the Meilisearch `entities` index (see [Search indexing](ARCHITECTURE.md#search-indexing)), where each entity's document has its names, details and contract totals, built from the [statistics tables](#statistics).
 
+The entity filters of the contract search suggest entities from the same index. When the page loads with entities already selected, it gets their names from `/api/entity/names`, as the URL only has their ids.
+
 A document adds up every contract of the entity, so it can't be built from a single contract the way a contract's document is. It has to be built from the statistics after they're updated, and when a contract changes, the documents of all its entities have to be updated.
 
 So the trigger that updates the statistics also adds the id of every entity it touches to a `entity_index_queue` table.

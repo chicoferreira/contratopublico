@@ -13,10 +13,10 @@
     Shapes,
   } from "@lucide/svelte";
   import type { Filters } from "$lib/types/api";
-  import { MAX_ENTITY_FILTER_LENGTH } from "$lib";
   import FilterContractTypes from "./FilterContractTypes.svelte";
   import FilterCpvs from "./FilterCpvs.svelte";
   import FilterDate from "./FilterDate.svelte";
+  import FilterEntities from "./FilterEntities.svelte";
   import FilterInput from "./FilterInput.svelte";
   import FilterLocations from "./FilterLocations.svelte";
   import FilterProcedureTypes from "./FilterProcedureTypes.svelte";
@@ -250,24 +250,18 @@
       filter={filters}
       fields={["contracting", "contracted"]}>
       <div class="space-y-4">
-        <FilterInput
+        <FilterEntities
           bind:value={filters.contracting}
-          onClear={() => delete filters.contracting}
-          labelContent="Entidade Contratante (Exata)"
-          IconComponent={Building}
-          descriptionContent="NIF, identificador ou nome completo exato da entidade pública responsável pela contratação (adjudicante)"
-          type="text"
-          maxlength={MAX_ENTITY_FILTER_LENGTH}
-          placeholder="Ex: Câmara Municipal de Lisboa ou 500051070" />
-        <FilterInput
+          role="contracting"
+          labelContent="Entidades Contratantes"
+          descriptionContent="Mostra contratos com pelo menos uma das entidades selecionadas como responsável pela contratação (adjudicante)"
+          placeholder="Nome ou NIF (ex: Município de Lisboa, 500051070)..." />
+        <FilterEntities
           bind:value={filters.contracted}
-          onClear={() => delete filters.contracted}
-          labelContent="Entidade Contratada (Exata)"
-          IconComponent={Building}
-          descriptionContent="NIF, identificador ou nome completo exato da entidade selecionada para a prestação de serviços (adjudicatária)"
-          type="text"
-          maxlength={MAX_ENTITY_FILTER_LENGTH}
-          placeholder="Ex: Empresa XPTO, Lda. ou 123456789" />
+          role="contracted"
+          labelContent="Entidades Contratadas"
+          descriptionContent="Mostra contratos com pelo menos uma das entidades selecionadas para a prestação de serviços (adjudicatária)"
+          placeholder="Nome ou NIF (ex: Empresa XPTO, 123456789)..." />
       </div>
     </FilterSection>
 

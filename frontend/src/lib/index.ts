@@ -42,6 +42,7 @@ async function apiFetch<T>(
 
 export const MAX_QUERY_LENGTH = 512;
 export const MAX_ENTITY_FILTER_LENGTH = 256;
+export const MAX_ENTITY_FILTERS = 20;
 export const MAX_CPV_FILTERS = 50;
 export const MAX_LOCATION_FILTERS = 50;
 

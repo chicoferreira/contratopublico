@@ -39,7 +39,7 @@
       label: label(row.type),
       color: color(row.type),
       href: row.type
-        ? buildContractSearchUrl({ [role]: entityId, procedureTypes: [row.type] })
+        ? buildContractSearchUrl({ [role]: [entityId], procedureTypes: [row.type] })
         : undefined,
     })),
   );

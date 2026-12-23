@@ -255,8 +255,8 @@ export interface Filters {
   endPublicationDate?: string;
   startSigningDate?: string;
   endSigningDate?: string;
-  contracted?: string;
-  contracting?: string;
+  contracted?: string[];
+  contracting?: string[];
   minPrice?: number;
   maxPrice?: number;
   contractTypes?: ContractType[];
