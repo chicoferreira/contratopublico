@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { MediaQuery } from "svelte/reactivity";
   import { fly } from "svelte/transition";
   import { ArrowRight, X } from "@lucide/svelte";
   import { mode } from "mode-watcher";
@@ -13,6 +14,8 @@
   const ADDED_DATE = "2026-12-17";
   const STORAGE_KEY = "entity-search-toast-dismissed";
   const EXAMPLE_URL = "/entity";
+
+  const showImage = new MediaQuery("min-width: 40rem");
 
   let dismissed = $state(true);
 
@@ -46,15 +49,17 @@
       size="icon"
       aria-label="Fechar"
       onclick={dismiss}
-      class="absolute top-4 right-4 size-7">
+      class="absolute top-1.5 right-1.5 size-7 sm:top-4 sm:right-4">
       <X />
     </Button>
-    <img
-      src={mode.current === "dark" ? darkImage : lightImage}
-      alt="Pesquisa de entidades"
-      width="1024"
-      height="768"
-      class="rounded-md border" />
+    {#if showImage.current}
+      <img
+        src={mode.current === "dark" ? darkImage : lightImage}
+        alt="Pesquisa de entidades"
+        width="1024"
+        height="768"
+        class="rounded-md border" />
+    {/if}
     <div class="space-y-1.5 px-1">
       <div class="flex items-center gap-2">
         <NewBadge />
