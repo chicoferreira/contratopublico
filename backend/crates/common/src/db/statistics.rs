@@ -18,9 +18,10 @@ pub struct Statistics {
 impl ContractDatabase {
     pub async fn get_statistics(&self) -> sqlx::Result<Statistics> {
         let today = jiff::ZonedDateTime::now().date();
-        let before_365_days = today - 365.days();
-        let before_30_days = today - 30.days();
-        let before_7_days = today - 7.days();
+        // Today counts as one of the days of each window
+        let last_365_days_start = today - 364.days();
+        let last_30_days_start = today - 29.days();
+        let last_7_days_start = today - 6.days();
 
         let stats = sqlx::query_as!(
             Statistics,
@@ -46,9 +47,9 @@ impl ContractDatabase {
             FROM daily;
 
             "#,
-            before_365_days.to_sqlx() as Date,
-            before_30_days.to_sqlx() as Date,
-            before_7_days.to_sqlx() as Date
+            last_365_days_start.to_sqlx() as Date,
+            last_30_days_start.to_sqlx() as Date,
+            last_7_days_start.to_sqlx() as Date
         )
         .fetch_one(&self.pool)
         .await?;
@@ -112,9 +113,9 @@ mod tests {
 
         let db = ContractDatabase::new(pg_pool);
 
-        insert_test_contract(&db, 1, today - 1.days(), 1000).await;
-        insert_test_contract(&db, 2, today - 15.days(), 2000).await;
-        insert_test_contract(&db, 3, today - 100.days(), 3000).await;
+        insert_test_contract(&db, 1, today - 6.days(), 1000).await;
+        insert_test_contract(&db, 2, today - 7.days(), 2000).await;
+        insert_test_contract(&db, 3, today - 30.days(), 3000).await;
 
         db.refresh_statistics_view().await.unwrap();
         let stats = db.get_statistics().await.unwrap();
@@ -133,8 +134,8 @@ mod tests {
 
         let db = ContractDatabase::new(pg_pool);
 
-        insert_test_contract(&db, 1, today - 400.days(), 5000).await;
-        insert_test_contract(&db, 2, today - 1.days(), 1000).await;
+        insert_test_contract(&db, 1, today - 365.days(), 5000).await;
+        insert_test_contract(&db, 2, today - 364.days(), 1000).await;
 
         db.refresh_statistics_view().await.unwrap();
         let stats = db.get_statistics().await.unwrap();
