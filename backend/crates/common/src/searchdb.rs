@@ -1,9 +1,10 @@
 use std::{sync::Arc, time::Duration};
 
-use meilisearch_sdk::{client::Client, indexes::Index, task_info::TaskInfo};
+use meilisearch_sdk::{client::Client, indexes::Index};
 
 use crate::{Contract, SearchableContract, SearchableEntity};
 
+pub type Task = meilisearch_sdk::task_info::TaskInfo;
 type MeilisearchError = meilisearch_sdk::errors::Error;
 type MeiliResult<T> = Result<T, MeilisearchError>;
 
@@ -48,22 +49,22 @@ impl SearchDatabase {
         self.client.index("entities")
     }
 
-    pub async fn save_contracts(&self, contracts: Vec<Contract>) -> MeiliResult<TaskInfo> {
+    pub async fn save_contracts(&self, contracts: Vec<Contract>) -> MeiliResult<Task> {
         let contracts: Vec<SearchableContract> = contracts.into_iter().map(Into::into).collect();
         let index = self.contracts_index();
         index.add_documents(&contracts, Some("id")).await
     }
 
-    pub async fn delete_contracts(&self, ids: &[i64]) -> MeiliResult<TaskInfo> {
+    pub async fn delete_contracts(&self, ids: &[i64]) -> MeiliResult<Task> {
         self.contracts_index().delete_documents(ids).await
     }
 
-    pub async fn save_entities(&self, entities: &[SearchableEntity]) -> MeiliResult<TaskInfo> {
+    pub async fn save_entities(&self, entities: &[SearchableEntity]) -> MeiliResult<Task> {
         let index = self.entities_index();
         index.add_documents(entities, Some("id")).await
     }
 
-    pub async fn delete_entities(&self, ids: &[&str]) -> MeiliResult<TaskInfo> {
+    pub async fn delete_entities(&self, ids: &[&str]) -> MeiliResult<Task> {
         self.entities_index().delete_documents(ids).await
     }
 
@@ -78,7 +79,7 @@ impl SearchDatabase {
     }
 
     /// Waits for the task to finish, and returns its error if it failed.
-    async fn wait_for_success(&self, task: TaskInfo, timeout: Duration) -> MeiliResult<()> {
+    pub async fn wait_for_success(&self, task: Task, timeout: Duration) -> MeiliResult<()> {
         let client = &self.client;
         let timeout = Some(timeout);
         let task = task.wait_for_completion(client, None, timeout).await?;
