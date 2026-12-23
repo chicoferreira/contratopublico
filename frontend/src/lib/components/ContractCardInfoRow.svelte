@@ -23,8 +23,7 @@
     <Popover.Root>
       <Popover.Trigger>
         <div class="group flex items-center gap-1 transition-colors">
-          <span
-            class="text-muted-foreground/80 group-hover:text-muted-foreground text-sm font-semibold uppercase transition-colors">
+          <span class="text-muted-foreground text-sm font-semibold uppercase">
             {label}
           </span>
           <Info

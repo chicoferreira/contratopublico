@@ -81,7 +81,7 @@
           </div>
           <div
             class="flex items-baseline gap-x-2 whitespace-nowrap tabular-nums max-sm:leading-snug sm:flex-col sm:items-end sm:self-center">
-            <span class="font-semibold text-green-600">
+            <span class="font-semibold text-green-700 dark:text-green-600">
               {formatMoneyRounded(contract.initialContractualPrice)}
             </span>
             <span class="text-muted-foreground text-xs">
