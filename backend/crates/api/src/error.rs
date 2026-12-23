@@ -35,7 +35,7 @@ impl IntoResponse for AppError {
         let (error_code, message) = match self {
             AppError::MeilisearchError(_) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
-                format!("A failure from Meilisearch has occurred"),
+                "A failure from Meilisearch has occurred".to_string(),
             ),
             AppError::JsonParseError(message) => (
                 StatusCode::BAD_REQUEST,
@@ -44,13 +44,16 @@ impl IntoResponse for AppError {
             AppError::InvalidRequest(message) => (StatusCode::BAD_REQUEST, message),
             AppError::DatabaseError(_) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
-                format!("A failure from Database has occurred"),
+                "A failure from Database has occurred".to_string(),
             ),
             AppError::MissingClientIp => (
                 StatusCode::INTERNAL_SERVER_ERROR,
-                format!("Could not determine client IP address"),
+                "Could not determine client IP address".to_string(),
             ),
-            AppError::RateLimited => (StatusCode::TOO_MANY_REQUESTS, format!("Too many requests")),
+            AppError::RateLimited => (
+                StatusCode::TOO_MANY_REQUESTS,
+                "Too many requests".to_string(),
+            ),
             AppError::Blocked(reason) => (StatusCode::FORBIDDEN, reason),
         };
         let error_body = ErrorBody { message };
