@@ -11,18 +11,11 @@ export const load: PageLoad = async ({ params, fetch }) => {
 
   const result = await getContract(contractId, fetch);
 
-  if (!result.ok) {
-    const rateLimited = result.status === 429;
-    return {
-      contract: undefined,
-      rateLimited,
-      error: rateLimited ? null : result.message,
-    };
-  }
+  if (!result.ok) error(result.status || 503, result.message);
 
   if (!result.data) {
     error(404, "Contrato não encontrado");
   }
 
-  return { contract: result.data, rateLimited: false, error: null };
+  return { contract: result.data };
 };
