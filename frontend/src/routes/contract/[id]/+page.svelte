@@ -34,20 +34,15 @@
   import InfoBadge from "$lib/components/InfoBadge.svelte";
   import * as Collapsible from "$lib/components/ui/collapsible/index.js";
   import { blur, fade, slide } from "svelte/transition";
-  import ErrorDisplay from "$lib/components/ErrorDisplay.svelte";
-  import SlowDown from "$lib/components/SlowDown.svelte";
   import HeadMeta from "$lib/components/HeadMeta.svelte";
-  import { DEFAULT_DESCRIPTION, SITE_NAME } from "$lib/meta";
+  import { SITE_NAME } from "$lib/meta";
   import type { Entity } from "$lib/types/api";
 
   const { data } = $props();
   const contract = $derived(data.contract);
-  const rateLimited = $derived(data.rateLimited);
-  const error = $derived(data.error);
   let executionPlacesOpen = $state(false);
 
   const procedingUrlTitle = $derived.by(() => {
-    if (!contract) return undefined;
     const url = contract.contractingProcedureUrl;
     if (!url || typeof url !== "string") return undefined;
 
@@ -62,7 +57,6 @@
   const MAX_DEADLINE_DAYS = 100 * 365;
 
   const executionDeadlineDateString = $derived.by(() => {
-    if (!contract) return undefined;
     if (!contract.executionDeadlineDays) return undefined;
     if (!contract.signingDate) return undefined;
     // Some deadlines are typing mistakes, like the NIF of the contracted entity
@@ -73,31 +67,22 @@
     return dateToString(date);
   });
 
-  const metaTitle = $derived.by(() => {
-    if (contract && contract.objectBriefDescription && contract.id) {
-      return `${SITE_NAME} - ${contract.objectBriefDescription} (#${contract.id})`;
-    }
-    return `${SITE_NAME} - Não encontrado`;
-  });
+  const metaTitle = $derived(`${SITE_NAME} - ${contract.objectBriefDescription} (#${contract.id})`);
 
   const executionPlaces = $derived(
-    contract?.executionPlaces.map(({ country, region, municipality }) =>
+    contract.executionPlaces.map(({ country, region, municipality }) =>
       [country.label, region?.label, municipality?.label].filter(Boolean).join(", "),
-    ) ?? [],
+    ),
   );
 
   const metaDescription = $derived.by(() => {
-    if (contract) {
-      const description = contract.description || contract.objectBriefDescription;
-      const placesLine = executionPlaces.join(", ");
-      const placesLineStr = placesLine ? ` (${placesLine.slice(0, 200)})` : "";
-      return `Contrato #${contract.id} - ${description}${placesLineStr}`;
-    }
-    return DEFAULT_DESCRIPTION;
+    const description = contract.description || contract.objectBriefDescription;
+    const placesLine = executionPlaces.join(", ");
+    const placesLineStr = placesLine ? ` (${placesLine.slice(0, 200)})` : "";
+    return `Contrato #${contract.id} - ${description}${placesLineStr}`;
   });
 
   const priceDetail = $derived.by(() => {
-    if (!contract) return undefined;
     if (contract.initialContractualPrice < 0) return "A entidade contratante recebe este valor";
     if (!contract.estimatedBasePrice) return "Valor inicial estabelecido no contrato";
     const share = formatPercentage(contract.initialContractualPrice / contract.estimatedBasePrice);
@@ -126,316 +111,308 @@
 
 <HeadMeta title={metaTitle} description={metaDescription} />
 
-{#if rateLimited}
-  <SlowDown />
-{:else if error}
-  <ErrorDisplay message={error} />
-{:else if contract}
-  <div class="space-y-4">
-    <div class="space-y-0.5">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="text-muted-foreground text-sm font-semibold tracking-wide uppercase">
-          Contrato #{contract.id}
-        </span>
-        {#if contract.contractStatus}
-          <InfoBadge
-            title={contract.contractStatus}
-            class="bg-red-600 font-semibold text-white dark:bg-red-600/70">
-            <p>
-              A entidade está a corrigir ou a anular este contrato no Portal BASE, por isso os dados
-              podem vir a mudar.
-            </p>
-          </InfoBadge>
-        {/if}
-        {#if contract.ambientCriteria}
-          <InfoBadge
-            title="Contrato sustentável"
-            class="bg-green-600 font-semibold text-white dark:bg-green-600/70">
-            <p>A entidade indicou que o contrato inclui requisitos ambientais.</p>
-          </InfoBadge>
-        {/if}
-      </div>
-      <h1 class="text-3xl leading-tight font-semibold">{contract.objectBriefDescription}</h1>
-      {#if contract.description && contract.description != contract.objectBriefDescription}
-        <p class="text-muted-foreground text-lg">{contract.description}</p>
+<div class="space-y-4">
+  <div class="space-y-0.5">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-muted-foreground text-sm font-semibold tracking-wide uppercase">
+        Contrato #{contract.id}
+      </span>
+      {#if contract.contractStatus}
+        <InfoBadge
+          title={contract.contractStatus}
+          class="bg-red-600 font-semibold text-white dark:bg-red-600/70">
+          <p>
+            A entidade está a corrigir ou a anular este contrato no Portal BASE, por isso os dados
+            podem vir a mudar.
+          </p>
+        </InfoBadge>
       {/if}
-      <PortalBaseLink type="contract" entries={[{ id: contract.id }]} />
+      {#if contract.ambientCriteria}
+        <InfoBadge
+          title="Contrato sustentável"
+          class="bg-green-600 font-semibold text-white dark:bg-green-600/70">
+          <p>A entidade indicou que o contrato inclui requisitos ambientais.</p>
+        </InfoBadge>
+      {/if}
     </div>
+    <h1 class="text-3xl leading-tight font-semibold">{contract.objectBriefDescription}</h1>
+    {#if contract.description && contract.description != contract.objectBriefDescription}
+      <p class="text-muted-foreground text-lg">{contract.description}</p>
+    {/if}
+    <PortalBaseLink type="contract" entries={[{ id: contract.id }]} />
+  </div>
 
-    <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <StatCard
-        title="Valor contratual inicial"
-        icon={BadgeEuro}
-        value={formatMoney(contract.initialContractualPrice)}
-        detail={priceDetail} />
+  <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <StatCard
+      title="Valor contratual inicial"
+      icon={BadgeEuro}
+      value={formatMoney(contract.initialContractualPrice)}
+      detail={priceDetail} />
 
-      <StatCard
-        title="Data de publicação"
-        icon={CalendarDays}
-        value={formatDate(contract.publicationDate)}
-        detail="Data de publicação no Portal BASE" />
+    <StatCard
+      title="Data de publicação"
+      icon={CalendarDays}
+      value={formatDate(contract.publicationDate)}
+      detail="Data de publicação no Portal BASE" />
 
-      <StatCard
-        title="Data de assinatura"
-        icon={Signature}
-        value={formatDate(contract.signingDate)}
-        detail="Data de formalização do contrato" />
+    <StatCard
+      title="Data de assinatura"
+      icon={Signature}
+      value={formatDate(contract.signingDate)}
+      detail="Data de formalização do contrato" />
 
-      <StatCard
-        title={executionPlacesCount <= 1
-          ? `Local de execução`
-          : `Locais de execução (${executionPlacesCount})`}
-        icon={MapPin}>
-        <Collapsible.Root bind:open={executionPlacesOpen} class="flex flex-col">
-          <p
-            title={firstExecutionPlace}
-            class="text-2xl font-semibold"
-            class:truncate={!executionPlacesOpen}>
-            {firstExecutionPlace}
-          </p>
+    <StatCard
+      title={executionPlacesCount <= 1
+        ? `Local de execução`
+        : `Locais de execução (${executionPlacesCount})`}
+      icon={MapPin}>
+      <Collapsible.Root bind:open={executionPlacesOpen} class="flex flex-col">
+        <p
+          title={firstExecutionPlace}
+          class="text-2xl font-semibold"
+          class:truncate={!executionPlacesOpen}>
+          {firstExecutionPlace}
+        </p>
 
-          {#if remainingExecutionPlaces.length > 0}
-            <Collapsible.Content forceMount class="overflow-hidden">
-              {#snippet child({ open, props })}
-                {#if open}
-                  <div {...props} transition:slide={{ duration: 220 }}>
-                    <div class="space-y-0.5 pt-0.5" transition:blur={{ duration: 180 }}>
-                      {#each remainingExecutionPlaces as place, index (index)}
-                        <p
-                          title={place}
-                          class="text-2xl font-semibold"
-                          transition:fade={{ duration: 160 }}>
-                          {place}
-                        </p>
-                      {/each}
-                    </div>
+        {#if remainingExecutionPlaces.length > 0}
+          <Collapsible.Content forceMount class="overflow-hidden">
+            {#snippet child({ open, props })}
+              {#if open}
+                <div {...props} transition:slide={{ duration: 220 }}>
+                  <div class="space-y-0.5 pt-0.5" transition:blur={{ duration: 180 }}>
+                    {#each remainingExecutionPlaces as place, index (index)}
+                      <p
+                        title={place}
+                        class="text-2xl font-semibold"
+                        transition:fade={{ duration: 160 }}>
+                        {place}
+                      </p>
+                    {/each}
                   </div>
-                {/if}
-              {/snippet}
-            </Collapsible.Content>
-
-            <Collapsible.Trigger>
-              <p
-                class="text-muted-foreground hover:text-foreground mt-1 flex cursor-pointer items-center gap-0.5 text-xs transition-colors">
-                {executionPlacesToggleLabel}
-                <ChevronDown
-                  class="size-3.5 transition-transform {executionPlacesOpen ? 'rotate-180' : ''}" />
-              </p>
-            </Collapsible.Trigger>
-          {:else}
-            <p class="text-muted-foreground mt-1 text-xs">Área geográfica abrangida</p>
-          {/if}
-        </Collapsible.Root>
-      </StatCard>
-    </div>
-
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <GridCardTitleList
-        title={contract.contracting.length === 1
-          ? "Entidade contratante"
-          : "Entidades contratantes"}
-        icon={FileText}
-        elements={contract.contracting}
-        renderElement={entityRow}>
-        Nenhuma entidade contratante
-      </GridCardTitleList>
-
-      <GridCardTitleList
-        title={contract.contracted.length === 1 ? "Entidade contratada" : "Entidades contratadas"}
-        icon={Building}
-        elements={contract.contracted}
-        renderElement={entityRow}>
-        Nenhuma entidade contratada
-      </GridCardTitleList>
-    </div>
-
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <GridCardTitle icon={FileText} title="Procedimento">
-        <div class="space-y-2 text-sm">
-          <p class="text-muted-foreground">
-            Tipo de Procedimento:
-            {#if contract.procedureType}
-              <ContractProcedureTypeBadge type={contract.procedureType} />
-            {:else}
-              <span class="text-foreground font-medium">—</span>
-            {/if}
-          </p>
-          <p class="text-muted-foreground">
-            Tipo de Contrato:
-            {#each contract.contractTypes as type (type)}
-              <ContractTypeBadge {type} mixed={contract.contractTypes.length > 1} />
-            {:else}
-              <span class="text-foreground font-medium">—</span>
-            {/each}
-          </p>
-          <p class="text-muted-foreground">
-            Regime:
-            <span class="text-foreground font-medium">{contract.regime || "—"}</span>
-          </p>
-          <p class="text-muted-foreground">
-            Fundamentação:
-            <span class="text-foreground font-medium">{contract.contractFundamentationType}</span>
-          </p>
-          {#if contract.directAwardFundamentationType}
-            <p class="text-muted-foreground">
-              Fundamentação (ajuste direto):
-              <span class="text-foreground font-medium">
-                {contract.directAwardFundamentationType}
-              </span>
-            </p>
-          {/if}
-          {#if contract.awardDecisionDate}
-            <p class="text-muted-foreground">
-              Data da decisão de adjudicação:
-              <span class="text-foreground font-medium">
-                {formatDate(contract.awardDecisionDate)}
-              </span>
-            </p>
-          {/if}
-          {#if contract.frameworkAgreementDescription}
-            <p class="text-muted-foreground">
-              Acordo-quadro:
-              <span class="text-foreground font-medium">
-                {contract.frameworkAgreementDescription}
-              </span>
-            </p>
-          {/if}
-          {#if contract.specialMeasures}
-            <p class="text-muted-foreground">
-              Medida especial:
-              <span class="text-foreground font-medium">{contract.specialMeasures}</span>
-            </p>
-          {/if}
-          {#if contract.nonWrittenContractJustificationTypes.length}
-            <p class="text-muted-foreground">
-              Justificação não escrita:
-              <span class="text-foreground font-medium">
-                {contract.nonWrittenContractJustificationTypes.join("; ")}
-              </span>
-            </p>
-          {/if}
-          {#if contract.observations}
-            <p class="text-muted-foreground">
-              Observações:
-              <span class="text-foreground font-medium">
-                {contract.observations}
-              </span>
-            </p>
-          {/if}
-          {#if contract.announcementId}
-            <p class="text-muted-foreground">
-              Anúncio:
-              <Link url={getBaseGovAnnouncementUrl(contract.announcementId)}>
-                #{contract.announcementId} no Portal BASE
-              </Link>
-            </p>
-          {/if}
-          <p class="text-muted-foreground">
-            Peças do Procedimento:
-            {#if contract.contractingProcedureUrl}
-              <Link url={contract.contractingProcedureUrl} class="wrap-anywhere">
-                {procedingUrlTitle}
-              </Link>
-            {:else}
-              <span class="text-foreground font-medium">Não disponível</span>
-            {/if}
-          </p>
-        </div>
-      </GridCardTitle>
-
-      <GridCardTitle icon={ClipboardCheck} title="Execução">
-        <div class="space-y-2 text-sm">
-          <p class="text-muted-foreground">
-            Prazo de execução:
-            <span class="text-foreground font-medium">
-              {formatNumber(contract.executionDeadlineDays)}
-              {contract.executionDeadlineDays === 1 ? "dia" : "dias"}
-              {#if executionDeadlineDateString}
-                <span class="text-muted-foreground">({executionDeadlineDateString})</span>
+                </div>
               {/if}
+            {/snippet}
+          </Collapsible.Content>
+
+          <Collapsible.Trigger>
+            <p
+              class="text-muted-foreground hover:text-foreground mt-1 flex cursor-pointer items-center gap-0.5 text-xs transition-colors">
+              {executionPlacesToggleLabel}
+              <ChevronDown
+                class="size-3.5 transition-transform {executionPlacesOpen ? 'rotate-180' : ''}" />
+            </p>
+          </Collapsible.Trigger>
+        {:else}
+          <p class="text-muted-foreground mt-1 text-xs">Área geográfica abrangida</p>
+        {/if}
+      </Collapsible.Root>
+    </StatCard>
+  </div>
+
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <GridCardTitleList
+      title={contract.contracting.length === 1 ? "Entidade contratante" : "Entidades contratantes"}
+      icon={FileText}
+      elements={contract.contracting}
+      renderElement={entityRow}>
+      Nenhuma entidade contratante
+    </GridCardTitleList>
+
+    <GridCardTitleList
+      title={contract.contracted.length === 1 ? "Entidade contratada" : "Entidades contratadas"}
+      icon={Building}
+      elements={contract.contracted}
+      renderElement={entityRow}>
+      Nenhuma entidade contratada
+    </GridCardTitleList>
+  </div>
+
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <GridCardTitle icon={FileText} title="Procedimento">
+      <div class="space-y-2 text-sm">
+        <p class="text-muted-foreground">
+          Tipo de Procedimento:
+          {#if contract.procedureType}
+            <ContractProcedureTypeBadge type={contract.procedureType} />
+          {:else}
+            <span class="text-foreground font-medium">—</span>
+          {/if}
+        </p>
+        <p class="text-muted-foreground">
+          Tipo de Contrato:
+          {#each contract.contractTypes as type (type)}
+            <ContractTypeBadge {type} mixed={contract.contractTypes.length > 1} />
+          {:else}
+            <span class="text-foreground font-medium">—</span>
+          {/each}
+        </p>
+        <p class="text-muted-foreground">
+          Regime:
+          <span class="text-foreground font-medium">{contract.regime || "—"}</span>
+        </p>
+        <p class="text-muted-foreground">
+          Fundamentação:
+          <span class="text-foreground font-medium">{contract.contractFundamentationType}</span>
+        </p>
+        {#if contract.directAwardFundamentationType}
+          <p class="text-muted-foreground">
+            Fundamentação (ajuste direto):
+            <span class="text-foreground font-medium">
+              {contract.directAwardFundamentationType}
             </span>
           </p>
-          {#if contract.endOfContractType}
-            <p class="text-muted-foreground">
-              Causa da extinção do contrato:
-              <span class="text-foreground font-medium">{contract.endOfContractType}</span>
-            </p>
+        {/if}
+        {#if contract.awardDecisionDate}
+          <p class="text-muted-foreground">
+            Data da decisão de adjudicação:
+            <span class="text-foreground font-medium">
+              {formatDate(contract.awardDecisionDate)}
+            </span>
+          </p>
+        {/if}
+        {#if contract.frameworkAgreementDescription}
+          <p class="text-muted-foreground">
+            Acordo-quadro:
+            <span class="text-foreground font-medium">
+              {contract.frameworkAgreementDescription}
+            </span>
+          </p>
+        {/if}
+        {#if contract.specialMeasures}
+          <p class="text-muted-foreground">
+            Medida especial:
+            <span class="text-foreground font-medium">{contract.specialMeasures}</span>
+          </p>
+        {/if}
+        {#if contract.nonWrittenContractJustificationTypes.length}
+          <p class="text-muted-foreground">
+            Justificação não escrita:
+            <span class="text-foreground font-medium">
+              {contract.nonWrittenContractJustificationTypes.join("; ")}
+            </span>
+          </p>
+        {/if}
+        {#if contract.observations}
+          <p class="text-muted-foreground">
+            Observações:
+            <span class="text-foreground font-medium">
+              {contract.observations}
+            </span>
+          </p>
+        {/if}
+        {#if contract.announcementId}
+          <p class="text-muted-foreground">
+            Anúncio:
+            <Link url={getBaseGovAnnouncementUrl(contract.announcementId)}>
+              #{contract.announcementId} no Portal BASE
+            </Link>
+          </p>
+        {/if}
+        <p class="text-muted-foreground">
+          Peças do Procedimento:
+          {#if contract.contractingProcedureUrl}
+            <Link url={contract.contractingProcedureUrl} class="wrap-anywhere">
+              {procedingUrlTitle}
+            </Link>
+          {:else}
+            <span class="text-foreground font-medium">Não disponível</span>
           {/if}
-          {#if contract.closeDate}
-            <p class="text-muted-foreground">
-              Data do fecho de contrato:
-              <span class="text-foreground font-medium">{formatDate(contract.closeDate)}</span>
-            </p>
-          {/if}
-          {#if contract.totalEffectivePrice != null}
-            <p class="text-muted-foreground">
-              Preço total efetivo:
-              <span class="text-foreground font-medium">
-                {formatMoney(contract.totalEffectivePrice)}
-              </span>
-            </p>
-          {/if}
-          {#if contract.causesDeadlineChange}
-            <p class="text-muted-foreground">
-              Causas das alterações ao prazo:
-              <span class="text-foreground font-medium">{contract.causesDeadlineChange}</span>
-            </p>
-          {/if}
-          {#if contract.causesPriceChange}
-            <p class="text-muted-foreground">
-              Causas das alterações ao preço:
-              <span class="text-foreground font-medium">{contract.causesPriceChange}</span>
-            </p>
-          {/if}
-        </div>
+        </p>
+      </div>
+    </GridCardTitle>
+
+    <GridCardTitle icon={ClipboardCheck} title="Execução">
+      <div class="space-y-2 text-sm">
+        <p class="text-muted-foreground">
+          Prazo de execução:
+          <span class="text-foreground font-medium">
+            {formatNumber(contract.executionDeadlineDays)}
+            {contract.executionDeadlineDays === 1 ? "dia" : "dias"}
+            {#if executionDeadlineDateString}
+              <span class="text-muted-foreground">({executionDeadlineDateString})</span>
+            {/if}
+          </span>
+        </p>
+        {#if contract.endOfContractType}
+          <p class="text-muted-foreground">
+            Causa da extinção do contrato:
+            <span class="text-foreground font-medium">{contract.endOfContractType}</span>
+          </p>
+        {/if}
+        {#if contract.closeDate}
+          <p class="text-muted-foreground">
+            Data do fecho de contrato:
+            <span class="text-foreground font-medium">{formatDate(contract.closeDate)}</span>
+          </p>
+        {/if}
+        {#if contract.totalEffectivePrice != null}
+          <p class="text-muted-foreground">
+            Preço total efetivo:
+            <span class="text-foreground font-medium">
+              {formatMoney(contract.totalEffectivePrice)}
+            </span>
+          </p>
+        {/if}
+        {#if contract.causesDeadlineChange}
+          <p class="text-muted-foreground">
+            Causas das alterações ao prazo:
+            <span class="text-foreground font-medium">{contract.causesDeadlineChange}</span>
+          </p>
+        {/if}
+        {#if contract.causesPriceChange}
+          <p class="text-muted-foreground">
+            Causas das alterações ao preço:
+            <span class="text-foreground font-medium">{contract.causesPriceChange}</span>
+          </p>
+        {/if}
+      </div>
+    </GridCardTitle>
+  </div>
+
+  <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4">
+      <GridCardTitleList title="Documentos" icon={FileStack} elements={contract.documents ?? []}>
+        {#snippet renderElement(doc)}
+          <GridSubCard class="text-sm">
+            <Link url={getBaseGovDocumentUrl(doc.id)} class="font-medium wrap-anywhere">
+              {doc.description}
+            </Link>
+            <span class="text-muted-foreground ml-2">#{doc.id}</span>
+          </GridSubCard>
+        {/snippet}
+        {#if contract.documents}
+          Sem documentos associados
+        {:else}
+          Ainda não temos os documentos deste contrato. Consulte-os no
+          <Link url={getBaseGovContractUrl(contract.id)} showIcon={false}>Portal BASE</Link>.
+        {/if}
+      </GridCardTitleList>
+
+      <ContractCpvs cpvs={contract.cpvs} />
+    </div>
+
+    <div class="grid grid-cols-1 gap-4">
+      <GridCardTitle title="Outras entidades" icon={Users}>
+        {#if contract.contestants.length > 0 || contract.invitees.length > 0}
+          <div class="space-y-6">
+            {#if contract.contestants.length > 0}
+              <GridSubCardList
+                title="Concorrentes"
+                elements={contract.contestants}
+                renderElement={entityRow} />
+            {/if}
+
+            {#if contract.invitees.length > 0}
+              <GridSubCardList
+                title="Convidados"
+                elements={contract.invitees}
+                renderElement={entityRow} />
+            {/if}
+          </div>
+        {:else}
+          <p class="text-muted-foreground text-sm">Sem outras entidades associadas</p>
+        {/if}
       </GridCardTitle>
     </div>
-
-    <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
-      <div class="grid grid-cols-1 gap-4">
-        <GridCardTitleList title="Documentos" icon={FileStack} elements={contract.documents ?? []}>
-          {#snippet renderElement(doc)}
-            <GridSubCard class="text-sm">
-              <Link url={getBaseGovDocumentUrl(doc.id)} class="font-medium wrap-anywhere">
-                {doc.description}
-              </Link>
-              <span class="text-muted-foreground ml-2">#{doc.id}</span>
-            </GridSubCard>
-          {/snippet}
-          {#if contract.documents}
-            Sem documentos associados
-          {:else}
-            Ainda não temos os documentos deste contrato. Consulte-os no
-            <Link url={getBaseGovContractUrl(contract.id)} showIcon={false}>Portal BASE</Link>.
-          {/if}
-        </GridCardTitleList>
-
-        <ContractCpvs cpvs={contract.cpvs} />
-      </div>
-
-      <div class="grid grid-cols-1 gap-4">
-        <GridCardTitle title="Outras entidades" icon={Users}>
-          {#if contract.contestants.length > 0 || contract.invitees.length > 0}
-            <div class="space-y-6">
-              {#if contract.contestants.length > 0}
-                <GridSubCardList
-                  title="Concorrentes"
-                  elements={contract.contestants}
-                  renderElement={entityRow} />
-              {/if}
-
-              {#if contract.invitees.length > 0}
-                <GridSubCardList
-                  title="Convidados"
-                  elements={contract.invitees}
-                  renderElement={entityRow} />
-              {/if}
-            </div>
-          {:else}
-            <p class="text-muted-foreground text-sm">Sem outras entidades associadas</p>
-          {/if}
-        </GridCardTitle>
-      </div>
-    </div>
   </div>
-{/if}
+</div>

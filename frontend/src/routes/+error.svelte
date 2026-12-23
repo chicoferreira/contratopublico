@@ -3,6 +3,7 @@
   import { Building, FileQuestion, FileText } from "@lucide/svelte";
   import ErrorDisplay from "$lib/components/ErrorDisplay.svelte";
   import HeadMeta from "$lib/components/HeadMeta.svelte";
+  import SlowDown from "$lib/components/SlowDown.svelte";
   import * as Empty from "$lib/components/ui/empty";
   import { DEFAULT_DESCRIPTION, SITE_NAME } from "$lib/meta";
 
@@ -26,9 +27,20 @@
         return { icon: FileQuestion, title: "Página não encontrada", subject: null, reason: null };
     }
   });
+
+  const title = $derived.by(() => {
+    switch (page.status) {
+      case 404:
+        return "Não encontrado";
+      case 429:
+        return "Demasiados pedidos";
+      default:
+        return "Erro";
+    }
+  });
 </script>
 
-<HeadMeta title="{SITE_NAME} - Não encontrado" description={DEFAULT_DESCRIPTION} />
+<HeadMeta title="{SITE_NAME} - {title}" description={DEFAULT_DESCRIPTION} />
 
 {#if page.status === 404}
   <Empty.Root class="min-h-[60vh]">
@@ -49,6 +61,8 @@
       </Empty.Description>
     </Empty.Header>
   </Empty.Root>
+{:else if page.status === 429}
+  <SlowDown />
 {:else}
   <ErrorDisplay message={page.error?.message ?? "Erro desconhecido"} />
 {/if}

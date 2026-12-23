@@ -5,18 +5,11 @@ import { getEntity } from "$lib";
 export const load: PageLoad = async ({ params, fetch }) => {
   const result = await getEntity(params.id, fetch);
 
-  if (!result.ok) {
-    const rateLimited = result.status === 429;
-    return {
-      entity: null,
-      rateLimited,
-      error: rateLimited ? null : result.message,
-    };
-  }
+  if (!result.ok) error(result.status || 503, result.message);
 
   if (!result.data) {
     error(404, "Entidade não encontrada");
   }
 
-  return { entity: result.data, rateLimited: false, error: null };
+  return { entity: result.data };
 };
